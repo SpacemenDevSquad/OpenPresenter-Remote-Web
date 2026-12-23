@@ -31,11 +31,12 @@ Before calling a change done: `npm run check` and `npm run build`, with no error
 
 | Folder | What goes in it |
 |---|---|
-| `html/` | The pages, copied as they are to the top of `build/`. `index.html` is the remote. |
+| `html/` | The pages, `manifest.json` and `images/`, copied to the top of `build/`. `index.html` is the remote; the build points it at the hashed script and stylesheet. |
 | `ts/` | TypeScript. `ts/main.ts` is the start; esbuild bundles it and what it imports into `build/js/remote.js`. |
 | `css/` | Styles. `css/main.css` imports Bootstrap, Inter and `theme.css`; esbuild bundles them into `build/css/remote.css`. |
 | `docs/` | `features.md`, and notes on decisions. |
 | `build/` | Made by the build, never committed. Its contents are the release zip. |
+| `.github/workflows/` | `check.yml` on every pull request; `release.yml` builds the zip for a `v*` tag. |
 
 - No file is longer than 400 lines. Files are split by what they do, never into `part2.ts`.
 - `README.md` lists the files. Adding, moving, renaming or deleting one updates it in the same commit.
@@ -46,7 +47,11 @@ Before calling a change done: `npm run check` and `npm run build`, with no error
 - **Bootstrap first.** Use its classes and components; write CSS only where Bootstrap has nothing. `css/theme.css` sets Bootstrap's own `--bs-*` variables to OpenPresenter's violet theme. Bootstrap's JavaScript only for a component that needs it, imported one at a time.
 - **No frameworks** (React, Vue, jQuery). Plain TypeScript and the DOM.
 - **Small and quick:** esbuild minifies everything. Phones from about 2020 on (Safari 14) must work; the build's `target` says so.
-- The page opens over plain HTTP from a computer on the local network (browsers block HTTPS pages from reaching it). APIs that need HTTPS, such as service workers, aren't available.
+- The page opens over plain HTTP from a computer on the local network (browsers block HTTPS pages from reaching it). APIs that need HTTPS, such as service workers and Cache Storage, aren't available, so the remote can't open offline. Updates are noticed through `version.json` (package.json's version) and picked up by reloading; the script and stylesheet have hashed names so a reload never gets old ones.
+
+## Releases
+
+The version is in `package.json`. A release is a `v<version>` tag pushed by the owner; `release.yml` refuses a tag that doesn't match.
 
 ## Code
 

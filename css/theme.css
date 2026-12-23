@@ -20,6 +20,8 @@
   --bs-danger-rgb: 229, 72, 77;
   --bs-success: #22c55e;
   --bs-success-rgb: 34, 197, 94;
+  --bs-warning: #e0a100;
+  --bs-warning-rgb: 224, 161, 0;
   --bs-border-radius: 8px;
   --bs-border-radius-lg: 12px;
 }
@@ -48,4 +50,11 @@ body {
 
 .btn-primary:active {
   background-image: linear-gradient(90deg, #2f59db 0%, #7448d8 100%);
+}
+
+/* The dot beside the connection's state, as in OpenPresenter's top bar:
+   green connected, amber connecting, red unreachable. */
+.connection-dot {
+  width: 9px;
+  height: 9px;
 }

@@ -23,6 +23,14 @@ npm run clean      # deletes build/
 
 `build/` can also be opened straight from the disk (`build/index.html`). It is never committed.
 
+## On a phone
+
+It is a web app: in Safari, **Share → Add to Home Screen** (in Chrome, **Add to Home screen**) puts the OpenPresenter logo on the home screen, and it opens full screen.
+
+The top-right corner says whether OpenPresenter can be reached. While it can, the remote asks it every 5 seconds (not while the phone is asleep or in another app) for `version.json`; when OpenPresenter has a newer version, the page reloads to get it.
+
+Browsers only run service workers over HTTPS, and OpenPresenter serves plain HTTP on the local network, so nothing is stored for offline use: OpenPresenter must be running to open the remote.
+
 ## Using it with OpenPresenter
 
 OpenPresenter serves whatever is in the `web-files` folder beside its media folder. To try a build there, copy the contents of `build/` (not the folder itself) into `web-files`, turn on **Settings → Connections → Networking**, and open the address it shows on a phone.
@@ -38,14 +46,22 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 
 | File | What it does |
 |---|---|
-| [`html/index.html`](html/index.html) | The remote's page. |
-| [`ts/main.ts`](ts/main.ts) | The start: fills in the page once it has loaded. |
+| [`html/index.html`](html/index.html) | The remote's page. The build points it at the hashed script and stylesheet. |
+| [`html/manifest.json`](html/manifest.json) | The home-screen app's name, colors and icons. |
+| [`html/images/logo.svg`](html/images/logo.svg) | OpenPresenter's logo: the favicon, and the one in the page. |
+| [`html/images/apple-touch-icon.png`](html/images/apple-touch-icon.png), [`icon-192.png`](html/images/icon-192.png), [`icon-512.png`](html/images/icon-512.png) | Home-screen icons, rendered once from the logo filling the whole square (`rsvg-convert`), since iPhones and Android round the corners themselves. Render them again if the logo changes. |
+| [`ts/main.ts`](ts/main.ts) | The start: fills in the page and starts checking the connection. |
+| [`ts/globals.d.ts`](ts/globals.d.ts) | The version esbuild builds into the script. |
+| [`ts/connection/checking.ts`](ts/connection/checking.ts) | Asks OpenPresenter every few seconds whether it is there and which version it serves, and reloads for a newer one. |
+| [`ts/connection/indicator.ts`](ts/connection/indicator.ts) | The top-right dot and words. |
 | [`ts/served_from.ts`](ts/served_from.ts) | Which computer the remote came from. |
 | [`css/main.css`](css/main.css) | Brings Bootstrap, the Inter font and the theme together into one stylesheet. |
 | [`css/theme.css`](css/theme.css) | OpenPresenter's violet theme, through Bootstrap's variables. |
 | [`docs/features.md`](docs/features.md) | What is built, and what is wanted. |
-| [`build.mjs`](build.mjs) | Builds `build/` with esbuild, serves it while working, and cleans it. |
-| [`package.json`](package.json) | The npm scripts, and the versions of esbuild, TypeScript, Bootstrap and Inter. |
+| [`build.mjs`](build.mjs) | Builds `build/` with esbuild (hashed file names, `version.json`), serves it while working, and cleans it. |
+| [`.github/workflows/release.yml`](.github/workflows/release.yml) | On a version tag (`v0.2.0`): checks, builds, zips `build/` and attaches it to a GitHub release. |
+| [`.github/workflows/check.yml`](.github/workflows/check.yml) | Checks and builds every pull request and every change to `main`. |
+| [`package.json`](package.json) | The remote's version (which a release tag must match), the npm scripts, and the versions of esbuild, TypeScript, Bootstrap and Inter. |
 | [`tsconfig.json`](tsconfig.json) | TypeScript's settings for the type check (esbuild does the compiling). |
 | [`CLAUDE.md`](CLAUDE.md) | The rules for working on this project. |
 

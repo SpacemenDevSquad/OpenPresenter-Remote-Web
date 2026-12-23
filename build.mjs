@@ -1,10 +1,18 @@
 // Builds the remote into build/, the folder OpenPresenter serves (its
 // web-files folder) and the release zip holds:
 //
-//   build/index.html          from html/
-//   build/js/remote.js        ts/main.ts and what it imports, minified
-//   build/css/remote.css      Bootstrap, Inter and css/, minified
-//   build/fonts/…             Inter's font files, and its license
+//   build/index.html            from html/, pointing at the files below
+//   build/manifest.json         from html/: the home-screen app's details
+//   build/images/…              from html/: the logo and icons
+//   build/js/main-<hash>.js     ts/main.ts and what it imports, minified
+//   build/css/main-<hash>.css   Bootstrap, Inter and css/, minified
+//   build/fonts/…               Inter's font files, and its license
+//   build/version.json          package.json's version
+//
+// The script and stylesheet carry a hash of their contents in their names,
+// so a page reloaded after an update never gets the old ones from the
+// browser's cache. The page compares version.json with the version built
+// into it to notice an update (ts/connection/).
 //
 // `node build.mjs`          builds once.
 // `node build.mjs --serve`  builds, then rebuilds on every change and
@@ -12,59 +20,87 @@
 // `node build.mjs --clean`  deletes build/.
 
 import * as esbuild from "esbuild";
-import { cp, rm } from "node:fs/promises";
+import { cp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { watch } from "node:fs";
+import path from "node:path";
 
 const OUT = "build";
 const PORT = 8000;
+const { version } = JSON.parse(await readFile("package.json", "utf8"));
+
+/** The built script's and stylesheet's names, from the last build. */
+let built = new Map();
+
+/** Copies html/ into build/, pointing the pages at the built files. */
+async function copyPages() {
+  await cp("html", OUT, { recursive: true });
+  for (const name of await readdir("html")) {
+    if (!name.endsWith(".html")) continue;
+    let page = await readFile(path.join("html", name), "utf8");
+    for (const [plain, hashed] of built) {
+      page = page.replaceAll(`"${plain}"`, `"${hashed}"`);
+    }
+    await writeFile(path.join(OUT, name), page);
+  }
+}
+
+/** After every build: the pages, the version and Inter's license. */
+const finishing = {
+  name: "finishing",
+  setup(build) {
+    build.onEnd(async (result) => {
+      if (result.errors.length > 0 || !result.metafile) return;
+      built = new Map();
+      for (const [output, details] of Object.entries(result.metafile.outputs)) {
+        if (!details.entryPoint) continue;
+        const hashed = path.relative(OUT, output);
+        built.set(hashed.replace(/-[A-Z0-9]+\.(js|css)$/, ".$1"), hashed);
+      }
+      await copyPages();
+      await writeFile(path.join(OUT, "version.json"), JSON.stringify({ version }));
+      // Inter's license must travel with its font files.
+      await cp(
+        "node_modules/@fontsource-variable/inter/LICENSE",
+        path.join(OUT, "fonts", "LICENSE-Inter.txt"),
+      );
+    });
+  },
+};
 
 /** @type {esbuild.BuildOptions} */
 const options = {
-  entryPoints: {
-    "js/remote": "ts/main.ts",
-    "css/remote": "css/main.css",
-  },
+  entryPoints: ["ts/main.ts", "css/main.css"],
   outdir: OUT,
+  entryNames: "[ext]/[name]-[hash]",
+  assetNames: "fonts/[name]-[hash]",
   bundle: true,
   minify: true,
+  metafile: true,
   // A plain script, so build/index.html also opens straight from the disk.
   format: "iife",
   // Phones and tablets from about 2020 on, which churches still use.
   target: ["es2020", "safari14", "chrome90", "firefox90"],
   loader: { ".woff2": "file" },
-  assetNames: "fonts/[name]-[hash]",
+  define: { REMOTE_VERSION: JSON.stringify(version) },
+  plugins: [finishing],
   logLevel: "info",
 };
-
-/** Copies the pages from html/ into build/. */
-async function copyPages() {
-  await cp("html", OUT, { recursive: true });
-}
-
-/** Inter's license must travel with its font files. */
-async function copyFontLicense() {
-  await cp("node_modules/@fontsource-variable/inter/LICENSE", `${OUT}/fonts/LICENSE-Inter.txt`);
-}
 
 const argument = process.argv[2];
 if (argument === "--clean") {
   await rm(OUT, { recursive: true, force: true });
 } else if (argument === "--serve") {
   await rm(OUT, { recursive: true, force: true });
-  await copyPages();
+  const context = await esbuild.context(options);
+  await context.watch();
   watch("html", { recursive: true }, () => {
     copyPages().catch((error) => console.error(error));
   });
-  const context = await esbuild.context(options);
-  await context.watch();
-  await copyFontLicense();
   await context.serve({ servedir: OUT, port: PORT });
   console.log(`Serving the remote at http://localhost:${PORT}`);
 } else if (argument === undefined) {
   await rm(OUT, { recursive: true, force: true });
-  await copyPages();
   await esbuild.build(options);
-  await copyFontLicense();
 } else {
   console.error(`Unknown option ${argument}. Use --serve, --clean or nothing.`);
   process.exit(1);
