@@ -1,0 +1,22 @@
+# Installed packages: `npm install` brings them back.
+node_modules/
+
+# The built remote and its zip: made by `npm run build`, never committed.
+build/
+*.zip
+
+# Logs
+npm-debug.log*
+*.log
+
+# Editors and systems
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Local settings and secrets
+.env
+.env.*
+.claude/settings.local.json

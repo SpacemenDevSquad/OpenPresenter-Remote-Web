@@ -1,0 +1,6 @@
+/* The remote's styles, bundled into build/css/remote.css: Bootstrap does
+   nearly everything; theme.css only gives it OpenPresenter's colors. */
+
+@import "bootstrap/dist/css/bootstrap.min.css";
+@import "@fontsource-variable/inter/index.css";
+@import "./theme.css";
