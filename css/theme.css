@@ -1,0 +1,60 @@
+/* OpenPresenter's violet theme ("Aurora", ADR-0020 in OpenPresenter):
+   a dark haze from blue to violet, with panels like tinted glass. Set
+   through Bootstrap's own variables wherever it has one. */
+
+[data-bs-theme="dark"] {
+  --bs-body-font-family: "Inter Variable", system-ui, sans-serif;
+  --bs-body-bg: #0a0a1e;
+  --bs-body-color: #f2f2f7;
+  --bs-emphasis-color: #ffffff;
+  --bs-secondary-color: #a0a7b8;
+  --bs-tertiary-bg: #12132b;
+  --bs-border-color: rgb(255 255 255 / 10%);
+  --bs-primary: #3b6bff;
+  --bs-primary-rgb: 59, 107, 255;
+  --bs-link-color: #8fb0ff;
+  --bs-link-color-rgb: 143, 176, 255;
+  --bs-link-hover-color: #b5ccff;
+  --bs-link-hover-color-rgb: 181, 204, 255;
+  --bs-danger: #e5484d;
+  --bs-danger-rgb: 229, 72, 77;
+  --bs-success: #22c55e;
+  --bs-success-rgb: 34, 197, 94;
+  --bs-warning: #e0a100;
+  --bs-warning-rgb: 224, 161, 0;
+  --bs-border-radius: 8px;
+  --bs-border-radius-lg: 12px;
+}
+
+/* The haze behind everything. */
+body {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0a1230 0%, #080a1c 28%, #0b0820 50%, #1a0b40 76%, #34127a 100%) fixed;
+}
+
+/* Panels: tinted glass. */
+.card {
+  --bs-card-bg: rgb(30 34 70 / 48%);
+  --bs-card-border-color: rgb(143 176 236 / 22%);
+}
+
+/* The main button: blue to violet, as in OpenPresenter. */
+.btn-primary {
+  --bs-btn-border-width: 0;
+  background-image: linear-gradient(90deg, #3b6bff 0%, #8b5cf6 100%);
+}
+
+.btn-primary:hover {
+  background-image: linear-gradient(90deg, #5480ff 0%, #9d74f8 100%);
+}
+
+.btn-primary:active {
+  background-image: linear-gradient(90deg, #2f59db 0%, #7448d8 100%);
+}
+
+/* The dot beside the connection's state, as in OpenPresenter's top bar:
+   green connected, amber connecting, red unreachable. */
+.connection-dot {
+  width: 9px;
+  height: 9px;
+}
