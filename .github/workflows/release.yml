@@ -1,0 +1,55 @@
+# Builds the remote and attaches it to a release when a version tag is pushed.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write # to create the release and upload the zip
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Check the TypeScript
+        run: npm run check
+
+      - name: Check the tag matches package.json
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "The tag is $GITHUB_REF_NAME but package.json says $version."
+            exit 1
+          fi
+
+      - name: Build
+        run: npm run build
+
+      - name: Zip
+        run: |
+          cd build
+          zip -r -X ../openpresenter-remote-web.zip .
+          cd ..
+          sha256sum openpresenter-remote-web.zip > openpresenter-remote-web.zip.sha256
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" \
+            openpresenter-remote-web.zip openpresenter-remote-web.zip.sha256 \
+            --title "$GITHUB_REF_NAME" --generate-notes $prerelease
