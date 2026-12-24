@@ -1,7 +1,9 @@
 // What the remote shows and does: choosing to connect as a Controller,
-// pairing, signing in again, going back home, and the device's name.
+// pairing, signing in again, going back home, and the device's name. The
+// Controller screen itself is ../controls.
 
 import { showConnection } from "../connection/indicator";
+import { clearControls, heardControls, wireControls } from "../controls/controls";
 import { showDeviceName, wireDeviceName } from "../screens/device_name_field";
 import { element, show, showText } from "../screens/screens";
 import {
@@ -68,6 +70,7 @@ export class Flow {
       cancel: () => this.goHome(),
     });
     wireDeviceName((name) => this.renamed(name));
+    wireControls((request) => this.link.send(request));
   }
 
   /** Shows the waiting screen and connects. */
@@ -96,6 +99,8 @@ export class Flow {
       case "refused":
         this.refused(text(message, "reason"));
         break;
+      default:
+        heardControls(message);
     }
   }
 
@@ -173,6 +178,8 @@ export class Flow {
   }
 
   private showController(): void {
+    // What it controls follows at once.
+    clearControls();
     this.signedIn = true;
     showText("home-problem", "");
     show("controller");

@@ -29,7 +29,11 @@ It is a web app: in Safari, **Share → Add to Home Screen** (in Chrome, **Add t
 
 It works in Chrome 90, Firefox 90 and Safari 14.1 or newer; an older browser is told it is too old.
 
-Tap **Controller** to pair: check that the code matches the one under **Settings → Connections → Remote Controller** in OpenPresenter, type the password if asked, and tap Pair. The device remembers the pairing and signs in again whenever Controller is tapped; the logo goes back home and stops being a Controller. The device's name is in the navbar, with a pencil to change it. The connection is encrypted (X25519, Ed25519 and ChaCha20-Poly1305, with [noble](https://paulmillr.com/noble/)), since the page itself comes over plain HTTP.
+Tap **Controller** to pair: check that the code matches the one under **Settings → Connections → Remote Controller** in OpenPresenter, type the password if asked, and tap Pair. The device remembers the pairing and signs in again whenever Controller is tapped; the logo goes back home and stops being a Controller. The device's name is in the navbar, with a pencil to change it.
+
+As a Controller it shows Previous and Next, and Macros, Props and Timers tabs like OpenPresenter's quick menu: tap a pinned macro to run it, a prop to put it on or take it off, and start, stop or reset a timer. OpenPresenter sends everything once, then only what changes; running timers count down on the device.
+
+The connection is encrypted (X25519, Ed25519 and ChaCha20-Poly1305, with [noble](https://paulmillr.com/noble/)), since the page itself comes over plain HTTP.
 
 The top-right corner says whether OpenPresenter can be reached. The remote also asks it every 5 seconds (not while the phone is asleep or in another app) for `version.json`; when OpenPresenter has a newer version, the page reloads to get it.
 
@@ -68,6 +72,11 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`ts/screens/screens.ts`](ts/screens/screens.ts) | Which screen is shown (they cross-fade), and finding the page's elements. |
 | [`ts/screens/device_name_field.ts`](ts/screens/device_name_field.ts) | The device's name in the navbar, edited in place. |
 | [`ts/screens/pairing.ts`](ts/screens/pairing.ts) | The pairing screen: the code and the password. |
+| [`ts/controls/controls.ts`](ts/controls/controls.ts) | The Controller screen: Previous and Next, and the Macros and Props tabs, as OpenPresenter last sent them. |
+| [`ts/controls/timers.ts`](ts/controls/timers.ts) | The Timers tab, counting down on the device between OpenPresenter's messages. |
+| [`ts/controls/messages.ts`](ts/controls/messages.ts) | Reading what OpenPresenter sends about macros, props, timers and pictures. |
+| [`ts/controls/symbols.ts`](ts/controls/symbols.ts) | Macros' symbols, drawn as OpenPresenter draws them. |
+| [`ts/controls/time_text.ts`](ts/controls/time_text.ts) | A timer's time as OpenPresenter shows it. |
 | [`ts/globals.d.ts`](ts/globals.d.ts) | The version esbuild builds into the script. |
 | [`ts/connection/checking.ts`](ts/connection/checking.ts) | Asks OpenPresenter every few seconds which version it serves, and reloads for a newer one. |
 | [`ts/connection/indicator.ts`](ts/connection/indicator.ts) | The top-right dot and words, from the connection's state. |

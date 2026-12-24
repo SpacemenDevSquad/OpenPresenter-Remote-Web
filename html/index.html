@@ -86,10 +86,33 @@
           </div>
         </section>
         <section id="screen-controller">
-          <div class="card">
-            <div class="card-body">
-              <h1 class="h5 card-title mb-0">Connected as Controller</h1>
-            </div>
+          <h1 class="visually-hidden">Controller</h1>
+          <div class="d-flex gap-3 mb-4">
+            <button id="previous-slide" type="button" class="btn btn-outline-secondary btn-lg flex-fill slide-button" disabled>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+              Previous
+            </button>
+            <button id="next-slide" type="button" class="btn btn-primary btn-lg flex-fill slide-button" disabled>
+              Next
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+          <div class="nav nav-pills nav-fill mb-3" role="tablist">
+            <button id="show-macros" type="button" class="nav-link active" role="tab" aria-selected="true">Macros</button>
+            <button id="show-props" type="button" class="nav-link" role="tab" aria-selected="false">Props</button>
+            <button id="show-timers" type="button" class="nav-link" role="tab" aria-selected="false">Timers</button>
+          </div>
+          <div id="tab-macros" role="tabpanel">
+            <div id="macros-grid" class="row row-cols-3 row-cols-sm-4 g-2"></div>
+            <p id="macros-none" class="text-body-secondary text-center my-4 d-none">No pinned macros.</p>
+          </div>
+          <div id="tab-props" class="d-none" role="tabpanel">
+            <div id="props-grid" class="row row-cols-2 row-cols-sm-3 g-2"></div>
+            <p id="props-none" class="text-body-secondary text-center my-4 d-none">No props.</p>
+          </div>
+          <div id="tab-timers" class="d-none" role="tabpanel">
+            <div id="timers-grid" class="row row-cols-2 g-2"></div>
+            <p id="timers-none" class="text-body-secondary text-center my-4 d-none">No timers.</p>
           </div>
         </section>
         <section id="screen-changed">

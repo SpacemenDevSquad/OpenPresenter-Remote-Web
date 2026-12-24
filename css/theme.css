@@ -141,3 +141,37 @@ body {
     }
   }
 }
+
+/* Lit while on screen or running, in OpenPresenter's highlight. */
+.choice.lit {
+  --bs-card-bg: rgb(139 92 246 / 55%);
+  --bs-card-border-color: rgb(196 170 255 / 80%);
+}
+
+.choice:disabled {
+  opacity: 1;
+}
+
+/* Previous and Next: big enough to hit without looking. */
+.slide-button {
+  min-height: 4.5rem;
+}
+
+.slide-button:disabled {
+  opacity: 0.35;
+}
+
+/* A prop is drawn over black, as in OpenPresenter. */
+.prop-picture {
+  background: #000;
+  overflow: hidden;
+}
+
+.prop-picture img {
+  object-fit: contain;
+}
+
+/* Digits that don't shift as they count. */
+.timer-time {
+  font-variant-numeric: tabular-nums;
+}
