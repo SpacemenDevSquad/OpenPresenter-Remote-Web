@@ -28,8 +28,11 @@
 |---|---|
 | ✅ | An encrypted connection over plain HTTP, and refusing an OpenPresenter other than the one paired with |
 | ✅ | Controller shown only while OpenPresenter allows it |
-| ✅ | Pair as a Controller: a code (XXX-XXX) to compare with OpenPresenter's, a name guessed from the device (editable, 20 characters, shown in OpenPresenter as it is typed), and the password when required |
+| ✅ | Pair as a Controller: a code (XXX-XXX) to compare with OpenPresenter's, and the password when required |
 | ✅ | Sign in again with the secret it keeps, and pair again when it is refused |
-| ✅ | Forget the pairing, on the device and in OpenPresenter |
+| ✅ | The device's name in the navbar: guessed from the device, edited in place (20 characters), shown in OpenPresenter as it changes |
+| ✅ | The logo goes home and stops being a Controller; tapping Controller signs in again |
+| ✅ | Home is square cards that rise into view; screens cross-fade (350 ms, as OpenPresenter's buttons) |
+| ✅ | On narrow screens the navbar shows only the logo, the name and the status dot |
 | ✅ | Connect again on its own when the connection drops |
 | ⬜ | Next, previous, black and clear |

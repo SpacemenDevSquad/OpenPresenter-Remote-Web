@@ -1,19 +1,25 @@
 // What the remote shows and does: choosing to connect as a Controller,
-// pairing, signing in again on its own, and forgetting the pairing.
+// pairing, signing in again, going back home, and the device's name.
 
 import { showConnection } from "../connection/indicator";
+import { showDeviceName, wireDeviceName } from "../screens/device_name_field";
 import { element, show, showText } from "../screens/screens";
 import {
   showPairing,
   showPairingProblem,
   showPasswordField,
-  typedName,
   wirePairing,
 } from "../screens/pairing";
-import { guessDeviceName } from "./device_name";
+import { cleanName, guessDeviceName } from "./device_name";
 import { Link } from "./link";
 import { readOptions, refusalText, text, type Options } from "./messages";
-import { forgetPairing, rememberedPairing, rememberPairing } from "./storage";
+import {
+  forgetPairing,
+  rememberedName,
+  rememberedPairing,
+  rememberName,
+  rememberPairing,
+} from "./storage";
 
 /** The remote, from the page's start. */
 export class Flow {
@@ -21,11 +27,19 @@ export class Flow {
   private options: Options | null = null;
   /** This connection's pairing code. */
   private code = "";
-  /** The person chose to pair, so it picks up again after a drop. */
+  /** The person chose Controller, so it picks up again after a drop. */
+  private wantsController = false;
+  /** Pairing is under way on this connection. */
   private pairing = false;
-  private readonly guessedName = guessDeviceName(navigator.userAgent, navigator.maxTouchPoints);
+  /** Signed in as a Controller on this connection. */
+  private signedIn = false;
+  private name: string;
 
   constructor() {
+    this.name =
+      cleanName(rememberedName() ?? "") ||
+      guessDeviceName(navigator.userAgent, navigator.maxTouchPoints);
+    showDeviceName(this.name);
     this.link = new Link(
       {
         state: (state) => {
@@ -35,27 +49,25 @@ export class Flow {
         secured: (code) => {
           this.code = code;
           this.options = null;
+          this.pairing = false;
+          this.signedIn = false;
         },
         message: (message) => this.heard(message),
         identityChanged: () => show("changed"),
       },
       () => rememberedPairing()?.identity ?? null,
     );
-    element("choose-controller").addEventListener("click", () => this.startPairing());
-    element("forget").addEventListener("click", () => this.forget());
+    element("go-home").addEventListener("click", () => this.goHome());
+    element("choose-controller").addEventListener("click", () => this.chooseController());
     element("pair-again").addEventListener("click", () => {
       forgetPairing();
       this.link.restart();
     });
     wirePairing({
-      pair: (name, password) => this.link.send({ type: "pair", name, password }),
-      rename: (name) => this.link.send({ type: "pairing", name }),
-      cancel: () => {
-        this.pairing = false;
-        this.options = null;
-        this.link.restart();
-      },
+      pair: (password) => this.link.send({ type: "pair", name: this.name, password }),
+      cancel: () => this.goHome(),
     });
+    wireDeviceName((name) => this.renamed(name));
   }
 
   /** Shows the waiting screen and connects. */
@@ -75,14 +87,11 @@ export class Flow {
         const identity = this.link.identity;
         if (identity) rememberPairing({ secret: text(message, "secret"), identity });
         this.pairing = false;
-        this.showConnected(text(message, "name"));
+        this.showController();
         break;
       }
       case "signed_in":
-        this.showConnected(text(message, "name"));
-        break;
-      case "named":
-        element("connected-name").textContent = text(message, "name");
+        this.showController();
         break;
       case "refused":
         this.refused(text(message, "reason"));
@@ -93,31 +102,59 @@ export class Flow {
   private optionsChanged(options: Options): void {
     const first = this.options === null;
     this.options = options;
-    const paired = rememberedPairing();
-    if (paired && options.controller) {
-      this.link.send({ type: "sign_in", secret: paired.secret });
-    } else if (this.pairing && options.controller && options.newDevices) {
-      if (first) this.sendPairing();
-      showPasswordField(options.password);
+    if (this.wantsController && options.controller && rememberedPairing()) {
+      if (!this.signedIn) this.signIn();
+    } else if (this.wantsController && options.controller && options.newDevices) {
+      if (first || !this.pairing) this.startPairing();
+      else showPasswordField(options.password);
     } else {
-      this.pairing = false;
+      this.wantsController = false;
       this.showHome();
     }
   }
 
-  private startPairing(): void {
+  private chooseController(): void {
     showText("home-problem", "");
-    if (!this.options?.newDevices) {
+    if (rememberedPairing()) {
+      this.wantsController = true;
+      this.signIn();
+    } else if (this.options?.newDevices) {
+      this.wantsController = true;
+      this.startPairing();
+    } else {
       showText("home-problem", refusalText("new_devices_off"));
-      return;
     }
-    this.pairing = true;
-    this.sendPairing();
   }
 
-  private sendPairing(): void {
-    showPairing(this.code, this.options?.password ?? true, this.guessedName);
-    this.link.send({ type: "pairing", name: typedName() });
+  private signIn(): void {
+    const paired = rememberedPairing();
+    if (paired) this.link.send({ type: "sign_in", secret: paired.secret, name: this.name });
+  }
+
+  private startPairing(): void {
+    this.pairing = true;
+    showPairing(this.code, this.options?.password ?? true);
+    this.link.send({ type: "pairing", name: this.name });
+  }
+
+  /** The logo: back home, no longer a Controller. Dropping the connection
+   * is what tells OpenPresenter, and a fresh one starts at once. */
+  private goHome(): void {
+    this.wantsController = false;
+    showText("home-problem", "");
+    if (this.signedIn || this.pairing) {
+      this.options = null;
+      this.link.restart();
+    } else if (this.options) {
+      this.showHome();
+    }
+  }
+
+  private renamed(name: string): void {
+    this.name = name;
+    rememberName(name);
+    if (this.signedIn) this.link.send({ type: "rename", name });
+    else if (this.pairing) this.link.send({ type: "pairing", name });
   }
 
   private refused(reason: string): void {
@@ -128,26 +165,22 @@ export class Flow {
     if (reason === "unknown_device") forgetPairing();
     // OpenPresenter closes the connection; the home screen shows why once
     // it is made again.
+    this.wantsController = false;
     this.pairing = false;
+    this.signedIn = false;
     this.options = null;
     showText("home-problem", refusalText(reason));
   }
 
-  private forget(): void {
-    this.link.send({ type: "forget" });
-    forgetPairing();
-    this.options = null;
-  }
-
-  private showConnected(name: string): void {
-    element("connected-name").textContent = name;
+  private showController(): void {
+    this.signedIn = true;
     showText("home-problem", "");
-    show("connected");
+    show("controller");
   }
 
   private showHome(): void {
     const controller = this.options?.controller === true;
-    element("choose-controller").classList.toggle("d-none", !controller);
+    element("controller-card").classList.toggle("d-none", !controller);
     element("home-nothing").classList.toggle("d-none", controller);
     show("home");
   }

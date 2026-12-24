@@ -23,6 +23,8 @@
   --bs-warning: #e0a100;
   --bs-warning-rgb: 224, 161, 0;
   --bs-border-radius: 8px;
+  /* How long OpenPresenter's buttons take to change (Theme.fade). */
+  --op-fade: 350ms;
   --bs-border-radius-lg: 12px;
 }
 
@@ -63,4 +65,79 @@ body {
    desktop. Bootstrap has no width this narrow. */
 .remote {
   max-width: 32rem;
+}
+
+/* The navbar's name and status share the room left by the logo: a long
+   name is cut with "…". Bootstrap has no min-width utility. */
+.shrinks {
+  min-width: 0;
+}
+
+.device-name {
+  max-width: 12rem;
+}
+
+.device-name-field {
+  width: 10rem;
+}
+
+/* The screens sit on top of each other and cross-fade, as OpenPresenter's
+   buttons fade. A hidden one can't be focused or tapped. */
+.screens {
+  display: grid;
+}
+
+.screens > section {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--op-fade) ease-out, visibility 0s linear var(--op-fade);
+}
+
+.screens > section.shown {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--op-fade) ease-out, visibility 0s;
+}
+
+/* The home screen's square cards: one per way to connect. */
+.choice {
+  color: var(--bs-body-color);
+  transition: background-color var(--op-fade) ease-out, border-color var(--op-fade) ease-out;
+}
+
+.choice:hover,
+.choice:focus-visible {
+  --bs-card-bg: rgb(59 107 255 / 18%);
+  --bs-card-border-color: rgb(143 176 255 / 55%);
+}
+
+/* Cards fade in from below each time the home screen is shown. */
+.rise {
+  animation: rise var(--op-fade) ease-out both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Asked for less motion: fades only. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes rise {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
 }

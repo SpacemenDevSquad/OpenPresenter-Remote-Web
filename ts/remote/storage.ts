@@ -4,6 +4,8 @@
 
 /** Where the pairing is kept. */
 const PAIRING_KEY = "openpresenter-remote-pairing";
+/** Where the name this device goes by is kept. */
+const NAME_KEY = "openpresenter-remote-name";
 
 /** A pairing with OpenPresenter. */
 export interface Pairing {
@@ -43,5 +45,23 @@ export function forgetPairing(): void {
     window.localStorage.removeItem(PAIRING_KEY);
   } catch {
     // Nothing was kept.
+  }
+}
+
+/** The name this device was given, if any. */
+export function rememberedName(): string | null {
+  try {
+    return window.localStorage.getItem(NAME_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Keeps the name this device goes by. */
+export function rememberName(name: string): void {
+  try {
+    window.localStorage.setItem(NAME_KEY, name);
+  } catch {
+    // Without storage it lasts until the page closes.
   }
 }

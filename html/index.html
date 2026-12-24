@@ -17,79 +17,93 @@
   </head>
   <body>
     <nav class="navbar border-bottom">
-      <div class="container">
-        <span class="navbar-brand d-flex align-items-center gap-2 fw-semibold">
+      <div class="container flex-nowrap gap-3">
+        <button id="go-home" type="button" class="navbar-brand btn btn-link p-0 d-flex align-items-center gap-2 fw-semibold text-body text-decoration-none" aria-label="Home">
           <img src="images/logo.svg" alt="" width="28" height="28">
-          OpenPresenter
-        </span>
-        <span class="d-flex align-items-center gap-2 small" role="status" aria-live="polite">
-          <span id="connection-dot" class="connection-dot rounded-circle bg-warning"></span>
-          <span id="connection-text">Connecting…</span>
-        </span>
+          <span class="d-none d-sm-inline">OpenPresenter</span>
+        </button>
+        <div class="d-flex align-items-center gap-3 small shrinks">
+          <div class="d-flex align-items-center gap-1 shrinks">
+            <span id="device-name" class="text-truncate device-name"></span>
+            <input id="device-name-field" class="form-control form-control-sm d-none device-name-field" aria-label="Device name" autocomplete="off">
+            <button id="edit-name" type="button" class="btn btn-link p-0 text-body-secondary lh-1" aria-label="Edit name">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 20l4-1L19 8l-3-3L5 16z"/>
+              </svg>
+            </button>
+          </div>
+          <span class="d-flex align-items-center gap-2 flex-shrink-0" role="status" aria-live="polite">
+            <span id="connection-dot" class="connection-dot rounded-circle bg-warning"></span>
+            <span id="connection-text" class="d-none d-sm-inline">Connecting…</span>
+          </span>
+        </div>
       </div>
     </nav>
     <main class="container py-4 remote">
-      <section id="screen-waiting">
-        <p id="waiting-text" class="text-body-secondary text-center my-5">Waiting for OpenPresenter…</p>
-      </section>
-      <section id="screen-home" class="d-none">
-        <div class="card">
-          <div class="card-body vstack gap-3">
-            <h1 class="h5 card-title mb-0">Connect as</h1>
-            <button id="choose-controller" class="btn btn-primary btn-lg" type="button">Controller</button>
-            <p id="home-nothing" class="card-text text-body-secondary mb-0 d-none">Nothing to connect to.</p>
-            <p id="home-problem" class="text-danger small mb-0 d-none"></p>
+      <div class="screens">
+        <section id="screen-waiting" class="shown">
+          <p id="waiting-text" class="text-body-secondary text-center my-5">Waiting for OpenPresenter…</p>
+        </section>
+        <section id="screen-home">
+          <h1 class="h5 mb-3">Connect as</h1>
+          <div class="row row-cols-2 row-cols-sm-3 g-3">
+            <div id="controller-card" class="col">
+              <div class="ratio ratio-1x1">
+                <button id="choose-controller" type="button" class="card choice d-flex flex-column align-items-center justify-content-center gap-2">
+                  <svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="15" y="4" width="18" height="40" rx="9"/>
+                    <circle cx="24" cy="11" r="1.5" fill="currentColor"/>
+                    <path d="M21.5 20.5L18.5 23.5L21.5 26.5"/>
+                    <path d="M26.5 20.5L29.5 23.5L26.5 26.5"/>
+                    <circle cx="24" cy="34.5" r="3"/>
+                  </svg>
+                  <span class="fw-semibold">Controller</span>
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-      </section>
-      <section id="screen-pairing" class="d-none">
-        <div class="card">
-          <div class="card-body">
-            <h1 class="h5 card-title">Pair as Controller</h1>
-            <p class="text-body-secondary mb-1">Check that OpenPresenter shows</p>
-            <p id="pairing-code" class="display-5 fw-semibold font-monospace mb-3"></p>
-            <form id="pairing-form" class="vstack gap-3">
+          <p id="home-nothing" class="text-body-secondary mb-0 d-none">Nothing to connect to.</p>
+          <p id="home-problem" class="text-danger small mt-3 mb-0 d-none"></p>
+        </section>
+        <section id="screen-pairing">
+          <div class="card">
+            <div class="card-body">
+              <h1 class="h5 card-title">Pair as Controller</h1>
+              <p class="text-body-secondary mb-1">Check that OpenPresenter shows</p>
+              <p id="pairing-code" class="display-5 fw-semibold font-monospace mb-3"></p>
+              <form id="pairing-form" class="vstack gap-3">
+                <div id="pairing-password-group">
+                  <label for="pairing-password" class="form-label">Password</label>
+                  <input id="pairing-password" type="password" class="form-control" autocomplete="off">
+                </div>
+                <p id="pairing-problem" class="text-danger small mb-0 d-none"></p>
+                <div class="d-flex gap-2">
+                  <button id="pairing-submit" type="submit" class="btn btn-primary">Pair</button>
+                  <button id="pairing-cancel" type="button" class="btn btn-outline-secondary">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+        <section id="screen-controller">
+          <div class="card">
+            <div class="card-body">
+              <h1 class="h5 card-title mb-0">Connected as Controller</h1>
+            </div>
+          </div>
+        </section>
+        <section id="screen-changed">
+          <div class="card">
+            <div class="card-body vstack gap-3">
+              <h1 class="h5 card-title mb-0">Different OpenPresenter</h1>
+              <p class="card-text mb-0">This isn't the OpenPresenter this device paired with.</p>
               <div>
-                <label for="pairing-name" class="form-label">Name</label>
-                <input id="pairing-name" class="form-control" autocomplete="off" required>
+                <button id="pair-again" type="button" class="btn btn-primary">Pair Again</button>
               </div>
-              <div id="pairing-password-group">
-                <label for="pairing-password" class="form-label">Password</label>
-                <input id="pairing-password" type="password" class="form-control" autocomplete="off">
-              </div>
-              <p id="pairing-problem" class="text-danger small mb-0 d-none"></p>
-              <div class="d-flex gap-2">
-                <button id="pairing-submit" type="submit" class="btn btn-primary">Pair</button>
-                <button id="pairing-cancel" type="button" class="btn btn-outline-secondary">Cancel</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </section>
-      <section id="screen-connected" class="d-none">
-        <div class="card">
-          <div class="card-body vstack gap-3">
-            <div>
-              <h1 class="h5 card-title mb-1">Connected as Controller</h1>
-              <p id="connected-name" class="card-text text-body-secondary mb-0"></p>
-            </div>
-            <div>
-              <button id="forget" type="button" class="btn btn-outline-danger">Forget</button>
             </div>
           </div>
-        </div>
-      </section>
-      <section id="screen-changed" class="d-none">
-        <div class="card">
-          <div class="card-body vstack gap-3">
-            <h1 class="h5 card-title mb-0">Different OpenPresenter</h1>
-            <p class="card-text mb-0">This isn't the OpenPresenter this device paired with.</p>
-            <div>
-              <button id="pair-again" type="button" class="btn btn-primary">Pair Again</button>
-            </div>
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
       <p class="text-body-secondary small text-center mt-3 mb-0" id="served-from"></p>
     </main>
     <script>
