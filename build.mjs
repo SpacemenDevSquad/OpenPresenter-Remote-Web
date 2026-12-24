@@ -7,7 +7,8 @@
 //   build/js/main-<hash>.js     ts/main.ts and what it imports, minified
 //   build/css/main-<hash>.css   Bootstrap, Inter and css/, minified
 //   build/fonts/…               Inter's font files, and its license
-//   build/version.json          package.json's version
+//   build/version.json          package.json's version, and the oldest
+//                               browsers it works in (BROWSERS)
 //
 // The script and stylesheet carry a hash of their contents in their names,
 // so a page reloaded after an update never gets the old ones from the
@@ -25,6 +26,14 @@ import { watch } from "node:fs";
 import path from "node:path";
 
 const OUT = "build";
+/** The oldest browser of each kind the remote works in: the build's
+ * target, and what OpenPresenter shows under Web Remote (from
+ * version.json). Phones and tablets from about 2020 on, which churches
+ * still use. Safari 14.1 (iOS 14.5), not 14.0: the encryption libraries
+ * destructure, which esbuild won't lower for 14.0, and every iPhone and
+ * iPad that runs iOS 14 can update to 14.8. Raise these when a dependency
+ * needs newer browsers. */
+const BROWSERS = { chrome: "90", firefox: "90", safari: "14.1" };
 const PORT = 8000;
 const { version } = JSON.parse(await readFile("package.json", "utf8"));
 
@@ -57,7 +66,10 @@ const finishing = {
         built.set(hashed.replace(/-[A-Z0-9]+\.(js|css)$/, ".$1"), hashed);
       }
       await copyPages();
-      await writeFile(path.join(OUT, "version.json"), JSON.stringify({ version }));
+      await writeFile(
+        path.join(OUT, "version.json"),
+        JSON.stringify({ version, browsers: BROWSERS }),
+      );
       // Inter's license must travel with its font files.
       await cp(
         "node_modules/@fontsource-variable/inter/LICENSE",
@@ -78,11 +90,7 @@ const options = {
   metafile: true,
   // A plain script, so build/index.html also opens straight from the disk.
   format: "iife",
-  // Phones and tablets from about 2020 on, which churches still use.
-  // Safari 14.1 (iOS 14.5), not 14.0: the encryption libraries destructure,
-  // which esbuild won't lower for 14.0, and every iPhone and iPad that
-  // runs iOS 14 can update to 14.8.
-  target: ["es2020", "safari14.1", "chrome90", "firefox90"],
+  target: ["es2020", ...Object.entries(BROWSERS).map(([name, oldest]) => name + oldest)],
   loader: { ".woff2": "file" },
   define: { REMOTE_VERSION: JSON.stringify(version) },
   plugins: [finishing],
