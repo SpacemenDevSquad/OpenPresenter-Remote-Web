@@ -61,6 +61,7 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`build.mjs`](build.mjs) | Builds `build/` with esbuild (hashed file names, `version.json`), serves it while working, and cleans it. |
 | [`.github/workflows/release.yml`](.github/workflows/release.yml) | On a version tag (`v0.2.0`): checks, builds, zips `build/` and attaches it to a GitHub release. |
 | [`.github/workflows/check.yml`](.github/workflows/check.yml) | Checks and builds every pull request and every change to `main`. |
+| [`.github/pull_request_template.md`](.github/pull_request_template.md) | What every pull request says: what and why, how it was tested, size, and a checklist. |
 | [`package.json`](package.json) | The remote's version (which a release tag must match), the npm scripts, and the versions of esbuild, TypeScript, Bootstrap and Inter. |
 | [`tsconfig.json`](tsconfig.json) | TypeScript's settings for the type check (esbuild does the compiling). |
 | [`CLAUDE.md`](CLAUDE.md) | The rules for working on this project. |
