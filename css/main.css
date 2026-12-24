@@ -3,4 +3,5 @@
 
 @import "bootstrap/dist/css/bootstrap.min.css";
 @import "@fontsource-variable/inter/index.css";
+@import "./themes.css";
 @import "./theme.css";

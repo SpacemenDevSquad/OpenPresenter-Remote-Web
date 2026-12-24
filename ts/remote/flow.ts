@@ -14,6 +14,7 @@ import {
 } from "../screens/pairing";
 import { cleanName, guessDeviceName } from "./device_name";
 import { Link } from "./link";
+import { applyTheme } from "./theme";
 import { readOptions, refusalText, text, type Options } from "./messages";
 import {
   forgetPairing,
@@ -98,6 +99,9 @@ export class Flow {
         break;
       case "refused":
         this.refused(text(message, "reason"));
+        break;
+      case "theme":
+        applyTheme(message.name);
         break;
       default:
         heardControls(message);

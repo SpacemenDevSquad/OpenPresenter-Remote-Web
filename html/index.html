@@ -13,6 +13,14 @@
     <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="css/main.css">
+    <script>
+      // OpenPresenter's theme as last told, before anything is drawn, so
+      // the page doesn't flash violet first. Any browser runs this.
+      try {
+        var theme = window.localStorage.getItem("openpresenter-remote-theme");
+        if (theme === "dark" || theme === "orange") document.documentElement.setAttribute("data-theme", theme);
+      } catch (error) {}
+    </script>
     <script src="js/main.js" defer></script>
   </head>
   <body>
@@ -88,13 +96,11 @@
         <section id="screen-controller">
           <h1 class="visually-hidden">Controller</h1>
           <div class="d-flex gap-3 mb-4">
-            <button id="previous-slide" type="button" class="btn btn-outline-secondary btn-lg flex-fill slide-button" disabled>
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
-              Previous
+            <button id="previous-slide" type="button" class="btn btn-outline-secondary slide-button" aria-label="Previous slide" disabled>
+              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
             </button>
-            <button id="next-slide" type="button" class="btn btn-primary btn-lg flex-fill slide-button" disabled>
-              Next
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+            <button id="next-slide" type="button" class="btn btn-outline-secondary slide-button" aria-label="Next slide" disabled>
+              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
             </button>
           </div>
           <div class="nav nav-pills nav-fill mb-3" role="tablist">

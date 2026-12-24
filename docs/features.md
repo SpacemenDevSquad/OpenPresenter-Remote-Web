@@ -35,6 +35,8 @@
 | ✅ | Home is square cards that rise into view; screens cross-fade (350 ms, as OpenPresenter's buttons) |
 | ✅ | On narrow screens the navbar shows only the logo, the name and the status dot |
 | ✅ | Connect again on its own when the connection drops |
-| ✅ | Previous and Next, grayed out when there is nowhere to go (Next with nothing live shows the first slide) |
+| ✅ | Previous and Next: arrows of the same size, flashing the theme's highlight when pressed, grayed out when there is nowhere to go (Next with nothing live shows the first slide) |
+| ✅ | OpenPresenter's UI theme (Violet, Dark, Orange), as it says, changing with it; opens in the last one |
+| ✅ | Quick taps never zoom on a phone; pinching still does |
 | ✅ | Macros, Props and Timers tabs as grids, as OpenPresenter's quick menu: run pinned macros, put props on and off (with their pictures), start, stop and reset timers |
 | ✅ | Kept up to date with little traffic: only what changed is sent, each prop picture once, and running timers count down on the device |

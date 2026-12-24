@@ -1,0 +1,63 @@
+/* OpenPresenter's three UI themes (its apps/operator/ui/theme/theme.slint),
+   chosen by <html data-theme>, which OpenPresenter tells the remote.
+   Violet is the default. */
+
+[data-bs-theme="dark"] {
+  --op-window: #0a0a1e;
+  --op-backdrop: linear-gradient(135deg, #0a1230 0%, #080a1c 28%, #0b0820 50%, #1a0b40 76%, #34127a 100%);
+  --op-glass: rgb(30 34 70 / 48%);
+  --op-glass-edge: rgb(143 176 236 / 22%);
+  --op-surface: #12132b;
+  --op-muted: #a0a7b8;
+  --op-accent: #3b6bff;
+  --op-accent-rgb: 59, 107, 255;
+  --op-link: #8fb0ff;
+  --op-link-hover: #b5ccff;
+  --op-hover: rgb(59 107 255 / 18%);
+  --op-hover-edge: rgb(143 176 255 / 55%);
+  --op-highlight: #8b5cf6;
+  --op-highlight-edge: #c4aaff;
+  --op-main: linear-gradient(90deg, #3b6bff 0%, #8b5cf6 100%);
+  --op-main-hover: linear-gradient(90deg, #5480ff 0%, #9d74f8 100%);
+  --op-main-pressed: linear-gradient(90deg, #2f59db 0%, #7448d8 100%);
+}
+
+[data-bs-theme="dark"][data-theme="dark"] {
+  --op-window: #131315;
+  --op-backdrop: #131315;
+  --op-glass: rgb(255 255 255 / 4%);
+  --op-glass-edge: rgb(255 255 255 / 14%);
+  --op-surface: #1d1d20;
+  --op-muted: #a3a3a9;
+  --op-accent: #7c7c86;
+  --op-accent-rgb: 124, 124, 134;
+  --op-link: #d6d6dc;
+  --op-link-hover: #ffffff;
+  --op-hover: rgb(255 255 255 / 15%);
+  --op-hover-edge: rgb(255 255 255 / 40%);
+  --op-highlight: #6c6c76;
+  --op-highlight-edge: #d6d6dc;
+  --op-main: linear-gradient(90deg, #5c5c66 0%, #82828c 100%);
+  --op-main-hover: linear-gradient(90deg, #6e6e78 0%, #94949e 100%);
+  --op-main-pressed: linear-gradient(90deg, #4e4e58 0%, #70707a 100%);
+}
+
+[data-bs-theme="dark"][data-theme="orange"] {
+  --op-window: #0d0704;
+  --op-backdrop: linear-gradient(135deg, #1c0d04 0%, #0c0705 28%, #100805 50%, #351604 76%, #702e06 100%);
+  --op-glass: rgb(58 32 16 / 48%);
+  --op-glass-edge: rgb(255 185 128 / 22%);
+  --op-surface: #1e110a;
+  --op-muted: #bba99c;
+  --op-accent: #e0700f;
+  --op-accent-rgb: 224, 112, 15;
+  --op-link: #ffb980;
+  --op-link-hover: #ffd2ad;
+  --op-hover: rgb(255 185 128 / 17%);
+  --op-hover-edge: rgb(255 185 128 / 55%);
+  --op-highlight: #d4620a;
+  --op-highlight-edge: #ff9436;
+  --op-main: linear-gradient(90deg, #e0790f 0%, #c4400a 100%);
+  --op-main-hover: linear-gradient(90deg, #f08c24 0%, #da5216 100%);
+  --op-main-pressed: linear-gradient(90deg, #c4670a 0%, #a83406 100%);
+}

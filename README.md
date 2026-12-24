@@ -31,7 +31,7 @@ It works in Chrome 90, Firefox 90 and Safari 14.1 or newer; an older browser is 
 
 Tap **Controller** to pair: check that the code matches the one under **Settings → Connections → Remote Controller** in OpenPresenter, type the password if asked, and tap Pair. The device remembers the pairing and signs in again whenever Controller is tapped; the logo goes back home and stops being a Controller. The device's name is in the navbar, with a pencil to change it.
 
-As a Controller it shows Previous and Next, and Macros, Props and Timers tabs like OpenPresenter's quick menu: tap a pinned macro to run it, a prop to put it on or take it off, and start, stop or reset a timer. OpenPresenter sends everything once, then only what changes; running timers count down on the device.
+As a Controller it shows Previous and Next, and Macros, Props and Timers tabs like OpenPresenter's quick menu: tap a pinned macro to run it, a prop to put it on or take it off, and start, stop or reset a timer. OpenPresenter sends everything once, then only what changes; running timers count down on the device. The remote takes OpenPresenter's UI theme (Violet, Dark or Orange) as soon as it connects, and changes with it.
 
 The connection is encrypted (X25519, Ed25519 and ChaCha20-Poly1305, with [noble](https://paulmillr.com/noble/)), since the page itself comes over plain HTTP.
 
@@ -54,7 +54,7 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 
 | File | What it does |
 |---|---|
-| [`html/index.html`](html/index.html) | The remote's page, and a check any browser can run that says when it is too old for the script. The build points it at the hashed script and stylesheet. |
+| [`html/index.html`](html/index.html) | The remote's page, the last theme set before anything is drawn, and a check any browser can run that says when it is too old for the script. The build points it at the hashed script and stylesheet. |
 | [`html/manifest.json`](html/manifest.json) | The home-screen app's name, colors and icons. |
 | [`html/images/logo.svg`](html/images/logo.svg) | OpenPresenter's logo: the favicon, and the one in the page. |
 | [`html/images/apple-touch-icon.png`](html/images/apple-touch-icon.png), [`icon-192.png`](html/images/icon-192.png), [`icon-512.png`](html/images/icon-512.png) | Home-screen icons, rendered once from the logo filling the whole square (`rsvg-convert`), since iPhones and Android round the corners themselves. Render them again if the logo changes. |
@@ -63,6 +63,7 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`ts/remote/link.ts`](ts/remote/link.ts) | The WebSocket to OpenPresenter: makes the encrypted channel, hands over what OpenPresenter says, and connects again when it drops. |
 | [`ts/remote/inbox.ts`](ts/remote/inbox.ts) | The messages received, waited for one at a time. |
 | [`ts/remote/messages.ts`](ts/remote/messages.ts) | Reading OpenPresenter's messages, and what to say about a refusal. |
+| [`ts/remote/theme.ts`](ts/remote/theme.ts) | OpenPresenter's UI theme, as it says, remembered for next time. |
 | [`ts/remote/storage.ts`](ts/remote/storage.ts) | What this device keeps: the pairing (its secret and OpenPresenter's public key) and its name. |
 | [`ts/remote/device_name.ts`](ts/remote/device_name.ts) | A name for the device, guessed from the browser ("iPhone · Safari"), and names cleaned as OpenPresenter cleans them. |
 | [`ts/secure/handshake.ts`](ts/secure/handshake.ts) | This device's side of making the encrypted channel, and refusing an OpenPresenter it didn't pair with. |
@@ -81,8 +82,9 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`ts/connection/checking.ts`](ts/connection/checking.ts) | Asks OpenPresenter every few seconds which version it serves, and reloads for a newer one. |
 | [`ts/connection/indicator.ts`](ts/connection/indicator.ts) | The top-right dot and words, from the connection's state. |
 | [`ts/served_from.ts`](ts/served_from.ts) | Which computer the remote came from. |
-| [`css/main.css`](css/main.css) | Brings Bootstrap, the Inter font and the theme together into one stylesheet. |
-| [`css/theme.css`](css/theme.css) | OpenPresenter's violet theme, through Bootstrap's variables. |
+| [`css/main.css`](css/main.css) | Brings Bootstrap, the Inter font and the themes together into one stylesheet. |
+| [`css/themes.css`](css/themes.css) | OpenPresenter's three UI themes' colors (Violet, Dark, Orange). |
+| [`css/theme.css`](css/theme.css) | The remote's look in the theme's colors, through Bootstrap's variables. |
 | [`docs/features.md`](docs/features.md) | What is built, and what is wanted. |
 | [`scripts/check-layout.mjs`](scripts/check-layout.mjs) | Fails `npm run check` when an HTML, TypeScript, CSS or script file is over 400 lines. |
 | [`build.mjs`](build.mjs) | Builds `build/` with esbuild (hashed file names, `version.json` with the oldest browsers it works in), serves it while working, and cleans it. |

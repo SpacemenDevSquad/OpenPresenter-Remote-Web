@@ -29,8 +29,16 @@ let send: Send = () => undefined;
 /** Wires the buttons and tabs, once. */
 export function wireControls(sender: Send): void {
   send = sender;
-  element("previous-slide").addEventListener("click", () => send({ type: "previous" }));
-  element("next-slide").addEventListener("click", () => send({ type: "next" }));
+  for (const [id, type] of [
+    ["previous-slide", "previous"],
+    ["next-slide", "next"],
+  ]) {
+    const button = element(id);
+    button.addEventListener("click", () => {
+      flash(button);
+      send({ type });
+    });
+  }
   for (const tab of TABS) {
     element(`show-${tab}`).addEventListener("click", () => showTab(tab));
   }
@@ -72,6 +80,15 @@ export function heardControls(message: Record<string, unknown>): boolean {
     default:
       return false;
   }
+}
+
+/** Lights `button` up at once, then lets it fade back (css/theme.css). */
+function flash(button: HTMLElement): void {
+  button.classList.add("flash");
+  // Drawn lit for a frame before the fade starts.
+  window.requestAnimationFrame(() =>
+    window.requestAnimationFrame(() => button.classList.remove("flash")),
+  );
 }
 
 function setSlides(previous: boolean, next: boolean): void {
