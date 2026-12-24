@@ -32,6 +32,9 @@ export class Link {
   private secured: Secured | null = null;
   private retry: number | undefined;
   private stopped = false;
+  /** When it last connected again at once, so a server that keeps
+   * closing can't make it loop. */
+  private lastQuickRetry = 0;
 
   constructor(
     private readonly handlers: LinkHandlers,
@@ -89,9 +92,18 @@ export class Link {
     socket.addEventListener("close", () => {
       inbox.close();
       if (this.socket !== socket) return;
+      const wasSecured = this.secured !== null;
       this.socket = null;
       this.secured = null;
       if (this.stopped) return;
+      // OpenPresenter closed a working connection on purpose (a refusal,
+      // or a removed device): it is there, so connect again now.
+      const now = Date.now();
+      if (wasSecured && now - this.lastQuickRetry > RETRY_AFTER_MILLISECONDS) {
+        this.lastQuickRetry = now;
+        this.connect();
+        return;
+      }
       this.handlers.state("unreachable");
       if (!document.hidden) {
         this.retry = window.setTimeout(() => this.connect(), RETRY_AFTER_MILLISECONDS);
