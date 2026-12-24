@@ -10,7 +10,7 @@ What is built and what is wanted is in `docs/features.md`. How OpenPresenter's s
 npm install          # once, and after package.json changes
 npm run serve        # build, rebuild on changes, serve build/ at http://localhost:8000
 npm run build        # build/ once, as released
-npm run check        # TypeScript's type check
+npm run check        # TypeScript's type check, and no file over 400 lines
 ```
 
 Before calling a change done: `npm run check` and `npm run build`, with no errors or warnings.
@@ -36,9 +36,10 @@ Before calling a change done: `npm run check` and `npm run build`, with no error
 | `css/` | Styles. `css/main.css` imports Bootstrap, Inter and `theme.css`; esbuild bundles them into `build/css/remote.css`. |
 | `docs/` | `features.md`, and notes on decisions. |
 | `build/` | Made by the build, never committed. Its contents are the release zip. |
+| `scripts/` | Checks run by `npm run check`. |
 | `.github/workflows/` | `check.yml` on every pull request; `release.yml` builds the zip for a `v*` tag. |
 
-- No file is longer than 400 lines. Files are split by what they do, never into `part2.ts`.
+- No HTML, TypeScript, CSS or script file is longer than 400 lines, counting comments and blank lines. `npm run check` fails on one that is (`scripts/check-layout.mjs`). Files are split by what they do, into folders by job, never into `part2.ts`.
 - `README.md` lists the files. Adding, moving, renaming or deleting one updates it in the same commit.
 
 ## Offline and small

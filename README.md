@@ -17,7 +17,7 @@ Open http://localhost:8000 in a browser, or http://\<this computer's address\>:8
 
 ```sh
 npm run build      # builds build/ once, as released
-npm run check      # checks the TypeScript
+npm run check      # checks the TypeScript, and that no file is over 400 lines
 npm run clean      # deletes build/
 ```
 
@@ -58,6 +58,7 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`css/main.css`](css/main.css) | Brings Bootstrap, the Inter font and the theme together into one stylesheet. |
 | [`css/theme.css`](css/theme.css) | OpenPresenter's violet theme, through Bootstrap's variables. |
 | [`docs/features.md`](docs/features.md) | What is built, and what is wanted. |
+| [`scripts/check-layout.mjs`](scripts/check-layout.mjs) | Fails `npm run check` when an HTML, TypeScript, CSS or script file is over 400 lines. |
 | [`build.mjs`](build.mjs) | Builds `build/` with esbuild (hashed file names, `version.json`), serves it while working, and cleans it. |
 | [`.github/workflows/release.yml`](.github/workflows/release.yml) | On a version tag (`v0.2.0`): checks, builds, zips `build/` and attaches it to a GitHub release. |
 | [`.github/workflows/check.yml`](.github/workflows/check.yml) | Checks and builds every pull request and every change to `main`. |
