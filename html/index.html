@@ -30,7 +30,7 @@
     </nav>
     <main class="container py-4 remote">
       <section id="screen-waiting">
-        <p class="text-body-secondary text-center my-5">Waiting for OpenPresenter…</p>
+        <p id="waiting-text" class="text-body-secondary text-center my-5">Waiting for OpenPresenter…</p>
       </section>
       <section id="screen-home" class="d-none">
         <div class="card">
@@ -92,5 +92,17 @@
       </section>
       <p class="text-body-secondary small text-center mt-3 mb-0" id="served-from"></p>
     </main>
+    <script>
+      // Written to run in any browser, even one too old for the remote's
+      // own script: if that script didn't start, say why rather than wait
+      // forever. The script runs before "load"; it marks the page.
+      window.addEventListener("load", function () {
+        if (document.documentElement.getAttribute("data-started")) return;
+        document.getElementById("waiting-text").textContent =
+          "This browser is too old for the remote. Update it to connect.";
+        document.getElementById("connection-dot").className = "connection-dot rounded-circle bg-danger";
+        document.getElementById("connection-text").textContent = "Can't connect";
+      });
+    </script>
   </body>
 </html>

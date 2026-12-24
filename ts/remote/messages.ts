@@ -40,6 +40,8 @@ export function refusalText(reason: string): string {
       return "Wrong password.";
     case "unknown_device":
       return "This device was removed in OpenPresenter.";
+    case "pairing_stopped":
+      return "OpenPresenter stopped the pairing.";
     default:
       return "OpenPresenter refused.";
   }

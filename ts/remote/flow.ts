@@ -49,6 +49,7 @@ export class Flow {
     });
     wirePairing({
       pair: (name, password) => this.link.send({ type: "pair", name, password }),
+      rename: (name) => this.link.send({ type: "pairing", name }),
       cancel: () => {
         this.pairing = false;
         this.options = null;

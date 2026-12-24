@@ -18,6 +18,8 @@
 | ✅ | Add to the home screen with OpenPresenter's logo; opens full screen |
 | ✅ | The top-right corner says whether OpenPresenter can be reached, like its display status |
 | ✅ | A newer version on OpenPresenter is noticed and loaded by reloading the page |
+| ✅ | A browser too old for the remote is told so, instead of waiting forever |
+| ✅ | `version.json` says the oldest browsers it works in, which OpenPresenter lists |
 | ⬜ | Open offline, with the files kept on the device (needs HTTPS from OpenPresenter for a service worker) |
 
 ## Remote control
@@ -26,7 +28,7 @@
 |---|---|
 | ✅ | An encrypted connection over plain HTTP, and refusing an OpenPresenter other than the one paired with |
 | ✅ | Controller shown only while OpenPresenter allows it |
-| ✅ | Pair as a Controller: a code to compare with OpenPresenter's, a name guessed from the device (editable, 20 characters), and the password when required |
+| ✅ | Pair as a Controller: a code (XXX-XXX) to compare with OpenPresenter's, a name guessed from the device (editable, 20 characters, shown in OpenPresenter as it is typed), and the password when required |
 | ✅ | Sign in again with the secret it keeps, and pair again when it is refused |
 | ✅ | Forget the pairing, on the device and in OpenPresenter |
 | ✅ | Connect again on its own when the connection drops |
