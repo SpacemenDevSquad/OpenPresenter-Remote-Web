@@ -47,7 +47,7 @@ Before calling a change done: `npm run check` and `npm run build`, with no error
 - **Everything works offline.** OpenPresenter serves the remote with no internet: no CDNs, web fonts, analytics or calls to any server but the OpenPresenter that served the page. Bootstrap and Inter are npm packages bundled at build time.
 - **Bootstrap first.** Use its classes and components; write CSS only where Bootstrap has nothing. `css/theme.css` sets Bootstrap's own `--bs-*` variables to OpenPresenter's violet theme. Bootstrap's JavaScript only for a component that needs it, imported one at a time.
 - **No frameworks** (React, Vue, jQuery). Plain TypeScript and the DOM.
-- **Small and quick:** esbuild minifies everything. Phones from about 2020 on (Safari 14) must work; the build's `target` says so.
+- **Small and quick:** esbuild minifies everything. Phones from about 2020 on (Safari 14.1, which every iOS 14 device can update to) must work; the build's `target` says so.
 - The page opens over plain HTTP from a computer on the local network (browsers block HTTPS pages from reaching it). APIs that need HTTPS, such as service workers and Cache Storage, aren't available, so the remote can't open offline. Updates are noticed through `version.json` (package.json's version) and picked up by reloading; the script and stylesheet have hashed names so a reload never gets old ones.
 
 ## Releases

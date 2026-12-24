@@ -1,0 +1,36 @@
+// Which of the page's screens is shown, and small helpers for filling
+// them in.
+
+/** The screens in html/index.html, by the end of their ids. */
+export type Screen = "waiting" | "home" | "pairing" | "connected" | "changed";
+
+const SCREENS: Screen[] = ["waiting", "home", "pairing", "connected", "changed"];
+
+/** Shows `screen` and hides the others. */
+export function show(screen: Screen): void {
+  for (const name of SCREENS) {
+    element(`screen-${name}`).classList.toggle("d-none", name !== screen);
+  }
+}
+
+/** The element with `id`. The page has them all (html/index.html), so a
+ * missing one is a mistake in the page, said plainly. */
+export function element(id: string): HTMLElement {
+  const found = document.getElementById(id);
+  if (!found) throw new Error(`The page has no #${id}.`);
+  return found;
+}
+
+/** The input with `id`. */
+export function input(id: string): HTMLInputElement {
+  const found = element(id);
+  if (!(found instanceof HTMLInputElement)) throw new Error(`#${id} isn't an input.`);
+  return found;
+}
+
+/** Shows `text` in the element with `id`, hiding it when empty. */
+export function showText(id: string, text: string): void {
+  const shown = element(id);
+  shown.textContent = text;
+  shown.classList.toggle("d-none", text === "");
+}

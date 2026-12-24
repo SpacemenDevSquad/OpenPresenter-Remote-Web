@@ -79,7 +79,10 @@ const options = {
   // A plain script, so build/index.html also opens straight from the disk.
   format: "iife",
   // Phones and tablets from about 2020 on, which churches still use.
-  target: ["es2020", "safari14", "chrome90", "firefox90"],
+  // Safari 14.1 (iOS 14.5), not 14.0: the encryption libraries destructure,
+  // which esbuild won't lower for 14.0, and every iPhone and iPad that
+  // runs iOS 14 can update to 14.8.
+  target: ["es2020", "safari14.1", "chrome90", "firefox90"],
   loader: { ".woff2": "file" },
   define: { REMOTE_VERSION: JSON.stringify(version) },
   plugins: [finishing],

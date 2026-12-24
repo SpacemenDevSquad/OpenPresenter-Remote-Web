@@ -28,13 +28,69 @@
         </span>
       </div>
     </nav>
-    <main class="container py-4">
-      <div class="card">
-        <div class="card-body">
-          <h1 class="h5 card-title">Remote</h1>
-          <p class="card-text text-body-secondary" id="served-from"></p>
+    <main class="container py-4 remote">
+      <section id="screen-waiting">
+        <p class="text-body-secondary text-center my-5">Waiting for OpenPresenter…</p>
+      </section>
+      <section id="screen-home" class="d-none">
+        <div class="card">
+          <div class="card-body vstack gap-3">
+            <h1 class="h5 card-title mb-0">Connect as</h1>
+            <button id="choose-controller" class="btn btn-primary btn-lg" type="button">Controller</button>
+            <p id="home-nothing" class="card-text text-body-secondary mb-0 d-none">Nothing to connect to.</p>
+            <p id="home-problem" class="text-danger small mb-0 d-none"></p>
+          </div>
         </div>
-      </div>
+      </section>
+      <section id="screen-pairing" class="d-none">
+        <div class="card">
+          <div class="card-body">
+            <h1 class="h5 card-title">Pair as Controller</h1>
+            <p class="text-body-secondary mb-1">Check that OpenPresenter shows</p>
+            <p id="pairing-code" class="display-5 fw-semibold font-monospace mb-3"></p>
+            <form id="pairing-form" class="vstack gap-3">
+              <div>
+                <label for="pairing-name" class="form-label">Name</label>
+                <input id="pairing-name" class="form-control" autocomplete="off" required>
+              </div>
+              <div id="pairing-password-group">
+                <label for="pairing-password" class="form-label">Password</label>
+                <input id="pairing-password" type="password" class="form-control" autocomplete="off">
+              </div>
+              <p id="pairing-problem" class="text-danger small mb-0 d-none"></p>
+              <div class="d-flex gap-2">
+                <button id="pairing-submit" type="submit" class="btn btn-primary">Pair</button>
+                <button id="pairing-cancel" type="button" class="btn btn-outline-secondary">Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+      <section id="screen-connected" class="d-none">
+        <div class="card">
+          <div class="card-body vstack gap-3">
+            <div>
+              <h1 class="h5 card-title mb-1">Connected as Controller</h1>
+              <p id="connected-name" class="card-text text-body-secondary mb-0"></p>
+            </div>
+            <div>
+              <button id="forget" type="button" class="btn btn-outline-danger">Forget</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="screen-changed" class="d-none">
+        <div class="card">
+          <div class="card-body vstack gap-3">
+            <h1 class="h5 card-title mb-0">Different OpenPresenter</h1>
+            <p class="card-text mb-0">This isn't the OpenPresenter this device paired with.</p>
+            <div>
+              <button id="pair-again" type="button" class="btn btn-primary">Pair Again</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <p class="text-body-secondary small text-center mt-3 mb-0" id="served-from"></p>
     </main>
   </body>
 </html>

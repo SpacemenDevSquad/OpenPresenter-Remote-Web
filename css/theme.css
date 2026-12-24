@@ -58,3 +58,9 @@ body {
   width: 9px;
   height: 9px;
 }
+
+/* The remote's column: comfortable on a phone, not stretched on a
+   desktop. Bootstrap has no width this narrow. */
+.remote {
+  max-width: 32rem;
+}

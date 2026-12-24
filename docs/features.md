@@ -24,7 +24,10 @@
 
 | Status | Feature |
 |---|---|
-| ⬜ | Pair with OpenPresenter's password and a device name, and keep the key it gives |
-| ⬜ | Sign in again with the key, and pair again when it is refused |
+| ✅ | An encrypted connection over plain HTTP, and refusing an OpenPresenter other than the one paired with |
+| ✅ | Controller shown only while OpenPresenter allows it |
+| ✅ | Pair as a Controller: a code to compare with OpenPresenter's, a name guessed from the device (editable, 20 characters), and the password when required |
+| ✅ | Sign in again with the secret it keeps, and pair again when it is refused |
+| ✅ | Forget the pairing, on the device and in OpenPresenter |
+| ✅ | Connect again on its own when the connection drops |
 | ⬜ | Next, previous, black and clear |
-| ⬜ | Connect again on its own when the remote's connection drops |

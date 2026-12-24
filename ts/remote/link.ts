@@ -1,0 +1,132 @@
+// The WebSocket to the OpenPresenter that served the page: making its
+// encrypted channel, handing over what OpenPresenter says, and connecting
+// again when it drops.
+
+import { handshake, IdentityChanged, type Secured } from "../secure/handshake";
+import { Inbox } from "./inbox";
+
+/** How the connection is doing, for the corner. */
+export type LinkState = "connecting" | "connected" | "unreachable";
+
+/** What the link tells the rest of the remote. */
+export interface LinkHandlers {
+  /** The connection changed. */
+  state(state: LinkState): void;
+  /** A new channel is made: `code` is the pairing code for it. */
+  secured(code: string): void;
+  /** OpenPresenter said something (a sealed JSON object). */
+  message(message: Record<string, unknown>): void;
+  /** OpenPresenter isn't the one this device paired with. The link
+   * stops until {@link Link.restart}. */
+  identityChanged(): void;
+}
+
+/** How long to wait before connecting again. */
+const RETRY_AFTER_MILLISECONDS = 2000;
+/** Where OpenPresenter takes remotes' connections. */
+const SOCKET_PATH = "/socket/remote";
+
+/** The connection to OpenPresenter. */
+export class Link {
+  private socket: WebSocket | null = null;
+  private secured: Secured | null = null;
+  private retry: number | undefined;
+  private stopped = false;
+
+  constructor(
+    private readonly handlers: LinkHandlers,
+    private readonly rememberedIdentity: () => string | null,
+  ) {
+    // A phone back from sleep connects at once rather than at the next try.
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && this.socket === null && !this.stopped) this.connect();
+    });
+  }
+
+  /** OpenPresenter's public key on this connection, once it is made. */
+  get identity(): string | null {
+    return this.secured?.identity ?? null;
+  }
+
+  /** Connects, and keeps connecting. */
+  start(): void {
+    this.connect();
+  }
+
+  /** Closes the connection, if any, and makes a new one now. */
+  restart(): void {
+    this.stopped = false;
+    const socket = this.socket;
+    this.socket = null;
+    this.secured = null;
+    socket?.close();
+    this.connect();
+  }
+
+  /** Seals and sends `request`, if the channel is made. */
+  send(request: object): void {
+    if (this.socket && this.secured) {
+      this.socket.send(this.secured.channel.seal(request));
+    }
+  }
+
+  private connect(): void {
+    window.clearTimeout(this.retry);
+    if (window.location.host === "") {
+      this.handlers.state("unreachable");
+      return;
+    }
+    const scheme = window.location.protocol === "https:" ? "wss" : "ws";
+    const socket = new WebSocket(`${scheme}://${window.location.host}${SOCKET_PATH}`);
+    socket.binaryType = "arraybuffer";
+    const inbox = new Inbox();
+    this.socket = socket;
+    this.handlers.state("connecting");
+    socket.addEventListener("message", (event: MessageEvent<string | ArrayBuffer>) => {
+      inbox.push(typeof event.data === "string" ? event.data : new Uint8Array(event.data));
+    });
+    socket.addEventListener("open", () => void this.talk(socket, inbox));
+    socket.addEventListener("close", () => {
+      inbox.close();
+      if (this.socket !== socket) return;
+      this.socket = null;
+      this.secured = null;
+      if (this.stopped) return;
+      this.handlers.state("unreachable");
+      if (!document.hidden) {
+        this.retry = window.setTimeout(() => this.connect(), RETRY_AFTER_MILLISECONDS);
+      }
+    });
+  }
+
+  /** Makes the channel, then hands over every message until it closes. */
+  private async talk(socket: WebSocket, inbox: Inbox): Promise<void> {
+    try {
+      const secured = await handshake(
+        (text) => socket.send(text),
+        () => inbox.next(),
+        this.rememberedIdentity(),
+      );
+      if (this.socket !== socket) return;
+      this.secured = secured;
+      this.handlers.state("connected");
+      this.handlers.secured(secured.code);
+      for (;;) {
+        const received = await inbox.next();
+        if (typeof received === "string") continue;
+        const message = secured.channel.open(received);
+        if (typeof message !== "object" || message === null) {
+          socket.close();
+          return;
+        }
+        this.handlers.message(message as Record<string, unknown>);
+      }
+    } catch (error) {
+      if (error instanceof IdentityChanged && this.socket === socket) {
+        this.stopped = true;
+        this.handlers.identityChanged();
+      }
+      socket.close();
+    }
+  }
+}

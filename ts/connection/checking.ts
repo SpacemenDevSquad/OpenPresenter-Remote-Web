@@ -1,13 +1,10 @@
-// Asks OpenPresenter every few seconds whether it is there, and which
-// version of the remote it now serves. No service worker can run over
-// plain HTTP, so a newer version is picked up by reloading the page.
-
-/** What the last check found. */
-export type Connection = "connecting" | "connected" | "unreachable";
+// Asks OpenPresenter every few seconds which version of the remote it now
+// serves. No service worker can run over plain HTTP, so a newer version is
+// picked up by reloading the page.
 
 /** How often OpenPresenter is asked, while the page is in view. */
 const CHECK_EVERY_MILLISECONDS = 5000;
-/** How long an answer may take before OpenPresenter counts as unreachable. */
+/** How long an answer may take before this check gives up. */
 const ANSWER_WITHIN_MILLISECONDS = 3000;
 /** Remembers the version last reloaded for, so a reload that still gets
  * the old files can't repeat forever. */
@@ -28,7 +25,6 @@ async function servedVersion(): Promise<string | null> {
     if (!answer.ok) return null;
     const details: unknown = await answer.json();
     if (typeof details === "object" && details !== null && "version" in details) {
-      // Not destructured: esbuild can't lower that for Safari 14 here.
       const version = details.version;
       return typeof version === "string" ? version : null;
     }
@@ -40,20 +36,13 @@ async function servedVersion(): Promise<string | null> {
   }
 }
 
-/** Checks now and every few seconds while the page is in view, calling
- * `changed` whenever the connection changes. */
-export function keepChecking(changed: (connection: Connection) => void): void {
-  let shown: Connection = "connecting";
+/** Checks now and every few seconds while the page is in view. */
+export function keepChecking(): void {
   let timer: number | undefined;
 
   const check = async (): Promise<void> => {
     window.clearTimeout(timer);
     const served = await servedVersion();
-    const connection: Connection = served === null ? "unreachable" : "connected";
-    if (connection !== shown) {
-      shown = connection;
-      changed(connection);
-    }
     if (served !== null) {
       const reloadedFor = window.sessionStorage.getItem(RELOADED_FOR_KEY);
       if (shouldReload(REMOTE_VERSION, served, reloadedFor)) {
@@ -75,6 +64,5 @@ export function keepChecking(changed: (connection: Connection) => void): void {
       void check();
     }
   });
-  changed(shown);
   void check();
 }

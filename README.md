@@ -27,7 +27,9 @@ npm run clean      # deletes build/
 
 It is a web app: in Safari, **Share → Add to Home Screen** (in Chrome, **Add to Home screen**) puts the OpenPresenter logo on the home screen, and it opens full screen.
 
-The top-right corner says whether OpenPresenter can be reached. While it can, the remote asks it every 5 seconds (not while the phone is asleep or in another app) for `version.json`; when OpenPresenter has a newer version, the page reloads to get it.
+Tap **Controller** to pair: check that the code matches the one under **Settings → Connections → Remote Controller** in OpenPresenter, type the password if asked, and tap Pair. The device remembers the pairing and signs in again by itself; **Forget** undoes it. The connection is encrypted (X25519, Ed25519 and ChaCha20-Poly1305, with [noble](https://paulmillr.com/noble/)), since the page itself comes over plain HTTP.
+
+The top-right corner says whether OpenPresenter can be reached. The remote also asks it every 5 seconds (not while the phone is asleep or in another app) for `version.json`; when OpenPresenter has a newer version, the page reloads to get it.
 
 Browsers only run service workers over HTTPS, and OpenPresenter serves plain HTTP on the local network, so nothing is stored for offline use: OpenPresenter must be running to open the remote.
 
@@ -50,10 +52,22 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`html/manifest.json`](html/manifest.json) | The home-screen app's name, colors and icons. |
 | [`html/images/logo.svg`](html/images/logo.svg) | OpenPresenter's logo: the favicon, and the one in the page. |
 | [`html/images/apple-touch-icon.png`](html/images/apple-touch-icon.png), [`icon-192.png`](html/images/icon-192.png), [`icon-512.png`](html/images/icon-512.png) | Home-screen icons, rendered once from the logo filling the whole square (`rsvg-convert`), since iPhones and Android round the corners themselves. Render them again if the logo changes. |
-| [`ts/main.ts`](ts/main.ts) | The start: fills in the page and starts checking the connection. |
+| [`ts/main.ts`](ts/main.ts) | The start: fills in the page, starts checking for updates and connects. |
+| [`ts/remote/flow.ts`](ts/remote/flow.ts) | What the remote shows and does: Controller when OpenPresenter allows it, pairing, signing in again on its own, and Forget. |
+| [`ts/remote/link.ts`](ts/remote/link.ts) | The WebSocket to OpenPresenter: makes the encrypted channel, hands over what OpenPresenter says, and connects again when it drops. |
+| [`ts/remote/inbox.ts`](ts/remote/inbox.ts) | The messages received, waited for one at a time. |
+| [`ts/remote/messages.ts`](ts/remote/messages.ts) | Reading OpenPresenter's messages, and what to say about a refusal. |
+| [`ts/remote/storage.ts`](ts/remote/storage.ts) | The pairing this device keeps: its secret and OpenPresenter's public key. |
+| [`ts/remote/device_name.ts`](ts/remote/device_name.ts) | A name for the device, guessed from the browser ("iPhone · Safari"). |
+| [`ts/secure/handshake.ts`](ts/secure/handshake.ts) | This device's side of making the encrypted channel, and refusing an OpenPresenter it didn't pair with. |
+| [`ts/secure/keys.ts`](ts/secure/keys.ts) | The hashes, keys and pairing code, computed exactly as OpenPresenter does. |
+| [`ts/secure/channel.ts`](ts/secure/channel.ts) | Sealing and opening messages, in order. |
+| [`ts/secure/hex.ts`](ts/secure/hex.ts) | Bytes as hex. |
+| [`ts/screens/screens.ts`](ts/screens/screens.ts) | Which screen is shown, and finding the page's elements. |
+| [`ts/screens/pairing.ts`](ts/screens/pairing.ts) | The pairing screen: the code, the name and the password. |
 | [`ts/globals.d.ts`](ts/globals.d.ts) | The version esbuild builds into the script. |
-| [`ts/connection/checking.ts`](ts/connection/checking.ts) | Asks OpenPresenter every few seconds whether it is there and which version it serves, and reloads for a newer one. |
-| [`ts/connection/indicator.ts`](ts/connection/indicator.ts) | The top-right dot and words. |
+| [`ts/connection/checking.ts`](ts/connection/checking.ts) | Asks OpenPresenter every few seconds which version it serves, and reloads for a newer one. |
+| [`ts/connection/indicator.ts`](ts/connection/indicator.ts) | The top-right dot and words, from the connection's state. |
 | [`ts/served_from.ts`](ts/served_from.ts) | Which computer the remote came from. |
 | [`css/main.css`](css/main.css) | Brings Bootstrap, the Inter font and the theme together into one stylesheet. |
 | [`css/theme.css`](css/theme.css) | OpenPresenter's violet theme, through Bootstrap's variables. |
@@ -63,10 +77,10 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`.github/workflows/release.yml`](.github/workflows/release.yml) | On a version tag (`v0.2.0`): checks, builds, zips `build/` and attaches it to a GitHub release. |
 | [`.github/workflows/check.yml`](.github/workflows/check.yml) | Checks and builds every pull request and every change to `main`. |
 | [`.github/pull_request_template.md`](.github/pull_request_template.md) | What every pull request says: what and why, how it was tested, size, and a checklist. |
-| [`package.json`](package.json) | The remote's version (which a release tag must match), the npm scripts, and the versions of esbuild, TypeScript, Bootstrap and Inter. |
+| [`package.json`](package.json) | The remote's version (which a release tag must match), the npm scripts, and the versions of esbuild, TypeScript, Bootstrap, Inter and the noble libraries. |
 | [`tsconfig.json`](tsconfig.json) | TypeScript's settings for the type check (esbuild does the compiling). |
 | [`CLAUDE.md`](CLAUDE.md) | The rules for working on this project. |
 
 ## License
 
-GPL-3.0-or-later, like OpenPresenter. What the build bundles keeps its own license: Bootstrap (MIT), whose notice is at the top of `build/css/remote.css`, and Inter (SIL Open Font License 1.1), whose license is copied to `build/fonts/`.
+GPL-3.0-or-later, like OpenPresenter. What the build bundles keeps its own license: Bootstrap (MIT), whose notice is at the top of `build/css/remote.css`, the noble cryptography libraries (MIT, by Paul Miller), and Inter (SIL Open Font License 1.1), whose license is copied to `build/fonts/`.
