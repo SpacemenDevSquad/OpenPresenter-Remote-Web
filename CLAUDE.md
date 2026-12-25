@@ -13,7 +13,6 @@ npm run build        # build/ once, as released
 npm run check        # TypeScript's type check, and no file over 400 lines
 ```
 
-Before calling a change done: `npm run check` and `npm run build`, with no errors or warnings.
 
 ## One step at a time
 
@@ -48,7 +47,7 @@ Before calling a change done: `npm run check` and `npm run build`, with no error
 - **Bootstrap first.** Use its classes and components; write CSS only where Bootstrap has nothing. `css/theme.css` sets Bootstrap's own `--bs-*` variables to OpenPresenter's violet theme. Bootstrap's JavaScript only for a component that needs it, imported one at a time.
 - **No frameworks** (React, Vue, jQuery). Plain TypeScript and the DOM.
 - **Small and quick:** esbuild minifies everything.
-- **Oldest browsers:** phones from about 2020 on must work: Chrome 90, Firefox 90 and Safari 14.1 (which every iOS 14 device can update to). They are kept in one place, `BROWSERS` in `build.mjs`, which sets esbuild's `target` and is written into `build/version.json` as `"browsers": {"chrome": "90", "firefox": "90", "safari": "14.1"}`. OpenPresenter reads that from the downloaded remote and lists it under Settings → Connections → Networking → Web Remote, so raise `BROWSERS` whenever a dependency needs a newer browser, and never list a browser older than the code really works in.
+- **Oldest browsers:** Chrome 96, Firefox 90 and Safari 15, which the slide renderer's WebAssembly needs (every iPhone from 2015 on runs iOS 15). They are kept in one place, `BROWSERS` in `build.mjs`, which sets esbuild's `target` and is written into `build/version.json` as `"browsers": {"chrome": "96", "firefox": "90", "safari": "15"}`. OpenPresenter reads that from the downloaded remote and lists it under Settings → Connections → Networking → Web Remote, so raise `BROWSERS` whenever a dependency needs a newer browser, and never list a browser older than the code really works in.
 - The page opens over plain HTTP from a computer on the local network (browsers block HTTPS pages from reaching it). APIs that need HTTPS, such as service workers and Cache Storage, aren't available, so the remote can't open offline. Updates are noticed through `version.json` (package.json's version) and picked up by reloading; the script and stylesheet have hashed names so a reload never gets old ones.
 
 ## Releases

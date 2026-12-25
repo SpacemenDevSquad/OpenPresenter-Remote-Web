@@ -125,7 +125,7 @@ function tile(
 ): HTMLButtonElement {
   const column = document.createElement("div");
   column.className = "col";
-  // Bootstrap's ratio, as Safari 14 has no aspect-ratio.
+  // Bootstrap's ratio keeps the tile square.
   const holder = square ? document.createElement("div") : column;
   if (square) {
     holder.className = "ratio ratio-1x1";

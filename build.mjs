@@ -5,6 +5,8 @@
 //   build/manifest.json         from html/: the home-screen app's details
 //   build/images/…              from html/: the logo and icons
 //   build/js/main-<hash>.js     ts/main.ts and what it imports, minified
+//   build/js/slide-worker.js    the slide worker (ts/slides/worker.ts),
+//                               loaded with the version in its address
 //   build/css/main-<hash>.css   Bootstrap, Inter and css/, minified
 //   build/fonts/…               Inter's font files, and its license
 //   build/renderer/…            OpenPresenter's slide renderer, if built
@@ -30,12 +32,10 @@ import path from "node:path";
 const OUT = "build";
 /** The oldest browser of each kind the remote works in: the build's
  * target, and what OpenPresenter shows under Web Remote (from
- * version.json). Phones and tablets from about 2020 on, which churches
- * still use. Safari 14.1 (iOS 14.5), not 14.0: the encryption libraries
- * destructure, which esbuild won't lower for 14.0, and every iPhone and
- * iPad that runs iOS 14 can update to 14.8. Raise these when a dependency
- * needs newer browsers. */
-const BROWSERS = { chrome: "90", firefox: "90", safari: "14.1" };
+ * version.json). The slide renderer's WebAssembly needs Chrome 96 and
+ * Safari 15 (iOS 15, which every iPhone from 2015 on runs). Raise these
+ * when a dependency needs newer browsers. */
+const BROWSERS = { chrome: "96", firefox: "90", safari: "15" };
 const PORT = 8000;
 const { version } = JSON.parse(await readFile("package.json", "utf8"));
 
@@ -89,6 +89,21 @@ const finishing = {
   },
 };
 
+const target = ["es2020", ...Object.entries(BROWSERS).map(([name, oldest]) => name + oldest)];
+
+/** The slide worker: its own plain script, named without a hash so the page
+ * can find it (it adds the version instead). */
+/** @type {esbuild.BuildOptions} */
+const workerOptions = {
+  entryPoints: ["ts/slides/worker.ts"],
+  outfile: path.join(OUT, "js", "slide-worker.js"),
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target,
+  logLevel: "info",
+};
+
 /** @type {esbuild.BuildOptions} */
 const options = {
   entryPoints: ["ts/main.ts", "css/main.css"],
@@ -100,7 +115,7 @@ const options = {
   metafile: true,
   // A plain script, so build/index.html also opens straight from the disk.
   format: "iife",
-  target: ["es2020", ...Object.entries(BROWSERS).map(([name, oldest]) => name + oldest)],
+  target,
   loader: { ".woff2": "file" },
   define: { REMOTE_VERSION: JSON.stringify(version) },
   plugins: [finishing],
@@ -114,6 +129,7 @@ if (argument === "--clean") {
   await rm(OUT, { recursive: true, force: true });
   const context = await esbuild.context(options);
   await context.watch();
+  await (await esbuild.context(workerOptions)).watch();
   watch("html", { recursive: true }, () => {
     copyPages().catch((error) => console.error(error));
   });
@@ -122,6 +138,7 @@ if (argument === "--clean") {
 } else if (argument === undefined) {
   await rm(OUT, { recursive: true, force: true });
   await esbuild.build(options);
+  await esbuild.build(workerOptions);
 } else {
   console.error(`Unknown option ${argument}. Use --serve, --clean or nothing.`);
   process.exit(1);

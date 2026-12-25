@@ -41,9 +41,11 @@ run(
   openPresenter,
 );
 await rm(out, { recursive: true, force: true });
+// no-modules: the slide worker loads it with importScripts, since module
+// workers need Firefox 114.
 run(wasmBindgen, [
   "--target",
-  "web",
+  "no-modules",
   "--no-typescript",
   "--remove-name-section",
   "--remove-producers-section",

@@ -1,13 +1,16 @@
-// The live slide above Previous and Next, drawn on the device by
-// OpenPresenter's own renderer from the playlist it offered ahead
-// (ADR-0023 in OpenPresenter). Pieces already kept aren't fetched again;
-// during the service only the live slide's number arrives.
+// The live slide above Previous and Next, drawn by OpenPresenter's own
+// renderer in the slide worker, from the playlist as OpenPresenter last
+// opened or saved it (ADR-0023 in OpenPresenter). Pieces already kept
+// aren't fetched again; during the service only the live slide's number
+// arrives.
 
 import { element, showText } from "../screens/screens";
-import { playlistPieceName, readLive, readOffer, type LiveSlide, type Offer } from "./messages";
+import { playlistPieceName, readLive, readOffer, type LiveSlide, type Offered } from "./messages";
 import { SlideMoves } from "./moves";
-import { loadRenderer, type WebRenderer } from "./renderer";
+import { SlideRenderer } from "./renderer";
+import { shownFor } from "./showing";
 import { PieceStore, type Refusal } from "./store";
+import type { DrawnSlide } from "./worker_messages";
 
 /** Pieces asked for in one message: OpenPresenter takes requests of a few
  * kilobytes. */
@@ -20,27 +23,34 @@ const REFUSAL_TEXT: Record<Refusal, string> = {
   no_space: "Not enough space for slides",
 };
 
+function isPicture(name: string): boolean {
+  return name.startsWith("image/") || name.startsWith("poster/");
+}
+
 /** The live slide and Previous and Next. */
 export class SlideView {
   readonly moves: SlideMoves;
   private readonly store = PieceStore.open();
-  private renderer: WebRenderer | null = null;
-  private offer: Offer | null = null;
+  private renderer: SlideRenderer | null = null;
+  private offered: Offered = "nothing";
   private live: LiveSlide = { playlist: null, slide: null };
-  /** The renderer has the offered playlist. */
-  private playlistSet = false;
+  /** Slides in the renderer's playlist; `null` until it has the offered one. */
+  private slideCount: number | null = null;
   private readonly fontsAdded = new Set<string>();
   /** Pictures the renderer has now. */
   private readonly picturesAdded = new Set<string>();
+  /** Pictures that arrived, until they are drawn or kept. */
+  private readonly arrived = new Map<string, Uint8Array>();
   /** Pieces asked for that haven't come. */
   private readonly waiting = new Set<string>();
-  /** Counts offers and draws, so a slow one that is overtaken stops. */
+  /** Counts offers, so a slow one that is overtaken stops. */
   private offerNumber = 0;
-  private drawNumber = 0;
+  private drawing = false;
+  private drawAgain = false;
 
   constructor(private readonly send: (request: object) => void) {
     this.moves = new SlideMoves(send);
-    window.addEventListener("resize", () => void this.draw());
+    window.addEventListener("resize", () => this.requestDraw());
   }
 
   /** A new connection: what is open and live is heard again. */
@@ -55,12 +65,12 @@ export class SlideView {
     if (live) {
       this.live = live;
       this.moves.heardLive(live);
-      void this.draw();
+      this.requestDraw();
       return true;
     }
-    const offer = readOffer(message);
-    if (offer !== undefined) {
-      void this.offered(offer);
+    const offered = readOffer(message);
+    if (offered !== undefined) {
+      void this.offer(offered);
       return true;
     }
     if (message.type === "missing") {
@@ -72,139 +82,128 @@ export class SlideView {
 
   /** A piece that was asked for arrived. */
   piece(name: string, bytes: Uint8Array): void {
-    const offer = this.offer;
-    if (!offer) return;
-    const kept = name === "playlist" ? playlistPieceName(offer.id) : name;
+    const offered = this.offered;
+    if (typeof offered === "string") return;
+    const kept = name === "playlist" ? playlistPieceName(offered.id) : name;
     this.waiting.delete(name);
+    if (isPicture(kept)) this.arrived.set(kept, bytes);
     void this.store.then((store) => store.put(kept, bytes)).catch(() => undefined);
-    this.use(kept, bytes);
-    void this.draw();
+    void this.use(kept, bytes).then(() => this.requestDraw());
   }
 
-  private async offered(offer: Offer | null): Promise<void> {
+  private async offer(offered: Offered): Promise<void> {
     const number = ++this.offerNumber;
-    this.offer = offer;
-    this.playlistSet = false;
+    this.offered = offered;
+    this.slideCount = null;
     this.waiting.clear();
-    if (!offer) {
-      this.say("No playlist open");
-      return;
-    }
-    const renderer = await loadRenderer();
+    this.arrived.clear();
+    if (typeof offered === "string") return this.requestDraw();
+    const renderer = await SlideRenderer.start();
     if (!renderer) return this.say("Slides can't show in this browser");
-    if (renderer.fingerprint !== offer.fingerprint) {
+    if (renderer.fingerprint !== offered.fingerprint) {
       return this.say("Update OpenPresenter or the Web Remote to see slides");
     }
-    this.renderer ??= renderer.create();
+    this.renderer = renderer;
     const store = await this.store;
-    const refusal = await store.keep(offer.id, offer.pieces).catch(() => null);
+    const refusal = await store.keep(offered.id, offered.pieces).catch(() => null);
     if (number !== this.offerNumber) return;
     if (refusal) return this.say(REFUSAL_TEXT[refusal]);
     this.say("Getting slides");
     const kept = await store.kept();
     // The playlist and its fonts first: nothing is drawn without them.
-    const needed = offer.pieces.filter(
-      (piece) => !piece.name.startsWith("image/") && !piece.name.startsWith("poster/"),
-    );
-    for (const piece of needed) {
-      if (!kept.has(piece.name)) continue;
+    for (const piece of offered.pieces) {
+      if (isPicture(piece.name) || !kept.has(piece.name)) continue;
       const bytes = await store.get(piece.name);
       if (number !== this.offerNumber) return;
-      if (bytes) this.use(piece.name, bytes);
+      if (bytes) await this.use(piece.name, bytes);
     }
-    const missing = offer.pieces
+    // Only what isn't kept is fetched: a saved edit sends only what changed.
+    const missing = offered.pieces
       .map((piece) => piece.name)
       .filter((name) => !kept.has(name))
-      .map((name) => (name === playlistPieceName(offer.id) ? "playlist" : name));
+      .map((name) => (name === playlistPieceName(offered.id) ? "playlist" : name));
     for (const name of missing) this.waiting.add(name);
     for (let start = 0; start < missing.length; start += NAMES_PER_FETCH) {
-      this.send({
-        type: "fetch",
-        names: missing.slice(start, start + NAMES_PER_FETCH),
-      });
+      this.send({ type: "fetch", names: missing.slice(start, start + NAMES_PER_FETCH) });
     }
-    void this.draw();
+    this.requestDraw();
   }
 
-  /** Gives the renderer a piece of the offered playlist. */
-  private use(name: string, bytes: Uint8Array): void {
+  /** Gives the renderer the playlist or a font. */
+  private async use(name: string, bytes: Uint8Array): Promise<void> {
     const renderer = this.renderer;
-    const offer = this.offer;
-    if (!renderer || !offer) return;
-    if (name === playlistPieceName(offer.id)) {
-      this.playlistSet = renderer.set_playlist(bytes, offer.ccliLicense);
+    const offered = this.offered;
+    if (!renderer || typeof offered === "string") return;
+    if (name === playlistPieceName(offered.id)) {
+      const count = await renderer.setPlaylist(bytes, offered.ccliLicense);
+      if (this.offered === offered) this.slideCount = count;
     } else if (name.startsWith("font/") && !this.fontsAdded.has(name)) {
       this.fontsAdded.add(name);
-      renderer.add_font(bytes);
-    } else if (this.currentPictures().includes(name) && renderer.add_picture(name, bytes)) {
-      this.picturesAdded.add(name);
+      await renderer.addFont(bytes);
     }
   }
 
-  /** The pictures and posters the live slide shows. */
-  private currentPictures(): string[] {
-    const slide = this.liveSlide();
-    return slide === null || !this.renderer ? [] : this.renderer.pieces_of(slide);
+  /** Draws soon, once at a time: a burst of resizes draws twice, not once
+   * per event. */
+  private requestDraw(): void {
+    if (this.drawing) {
+      this.drawAgain = true;
+      return;
+    }
+    this.drawing = true;
+    void this.draw().finally(() => {
+      this.drawing = false;
+      if (this.drawAgain) {
+        this.drawAgain = false;
+        this.requestDraw();
+      }
+    });
   }
 
-  /** The live slide's number, if it is in the offered playlist. */
-  private liveSlide(): number | null {
-    return this.offer && this.live.playlist === this.offer.id ? this.live.slide : null;
-  }
-
-  /** Draws the live slide, once the playlist and its fonts are here. */
   private async draw(): Promise<void> {
-    const number = ++this.drawNumber;
-    const renderer = this.renderer;
-    const slide = this.liveSlide();
-    if (!renderer || !this.playlistSet) return;
-    const fontsWaiting = [...this.waiting].some((name) => name.startsWith("font/"));
-    if (fontsWaiting) return;
-    if (slide === null) {
+    const shown = shownFor(this.offered, this.live, this.slideCount);
+    if (shown.kind === "message") return this.say(shown.text, shown.cross);
+    if (shown.kind === "waiting") return;
+    if (shown.kind === "blank") {
       this.clearCanvas();
       return this.say("");
     }
-    const pictures = renderer.pieces_of(slide);
+    const renderer = this.renderer;
+    if (!renderer || [...this.waiting].some((name) => name.startsWith("font/"))) return;
+    const pictures = await renderer.piecesOf(shown.slide);
     const store = await this.store;
     for (const name of pictures) {
       if (this.picturesAdded.has(name)) continue;
-      const bytes = await store.get(name);
-      if (number !== this.drawNumber) return;
-      if (bytes && renderer.add_picture(name, bytes)) this.picturesAdded.add(name);
+      const bytes = this.arrived.get(name) ?? (await store.get(name));
+      if (bytes && (await renderer.addPicture(name, bytes))) this.picturesAdded.add(name);
     }
-    renderer.keep_pictures(pictures);
+    void renderer.keepPictures(pictures);
     for (const name of [...this.picturesAdded]) {
       if (!pictures.includes(name)) this.picturesAdded.delete(name);
     }
-    this.paint(renderer, slide);
-  }
-
-  private paint(renderer: WebRenderer, slide: number): void {
-    const [slideWidth, slideHeight] = renderer.slide_size(slide);
-    if (!slideWidth || !slideHeight) return;
+    for (const name of [...this.arrived.keys()]) {
+      if (!this.waiting.has(name)) this.arrived.delete(name);
+    }
     const frame = element("slide-frame");
-    frame.style.setProperty("--bs-aspect-ratio", `${(slideHeight / slideWidth) * 100}%`);
     const width = Math.min(
       LARGEST_WIDTH,
       Math.max(1, Math.round(frame.clientWidth * window.devicePixelRatio)),
     );
-    const height = Math.max(1, Math.round((width * slideHeight) / slideWidth));
-    const pixels = renderer.render(slide, width, height);
-    if (!pixels) return;
+    const drawn = await renderer.render(shown.slide, width);
+    // Only if it is still the slide to show.
+    const now = shownFor(this.offered, this.live, this.slideCount);
+    if (drawn && now.kind === "slide" && now.slide === shown.slide) this.paint(drawn);
+  }
+
+  private paint(drawn: DrawnSlide): void {
+    element("slide-frame").style.setProperty(
+      "--bs-aspect-ratio",
+      `${(drawn.height / drawn.width) * 100}%`,
+    );
     const canvas = element("slide-canvas") as HTMLCanvasElement;
-    canvas.width = width;
-    canvas.height = height;
-    canvas
-      .getContext("2d")
-      ?.putImageData(
-        new ImageData(
-          new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.length),
-          width,
-          height,
-        ),
-        0,
-        0,
-      );
+    canvas.width = drawn.width;
+    canvas.height = drawn.height;
+    canvas.getContext("2d")?.putImageData(new ImageData(drawn.pixels, drawn.width), 0, 0);
     this.say("");
   }
 
@@ -213,9 +212,11 @@ export class SlideView {
     canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
   }
 
-  /** Shows `text` over the slide instead of it; "" shows the slide. */
-  private say(text: string): void {
+  /** Shows `text` over the slide instead of it, crossed out if `cross`;
+   * "" shows the slide. */
+  private say(text: string, cross = false): void {
     if (text !== "") this.clearCanvas();
+    element("slide-cross").classList.toggle("d-none", !cross);
     showText("slide-message", text);
   }
 }

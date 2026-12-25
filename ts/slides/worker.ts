@@ -1,0 +1,97 @@
+// The slide worker: OpenPresenter's slide renderer (crates/web-renderer,
+// built as WebAssembly into build/renderer/ by npm run renderer) runs here,
+// off the page's thread, so drawing a slide never holds up a tap.
+//
+// A classic worker loading the renderer with importScripts: module workers
+// need Firefox 114.
+
+import type { Answer, DrawnSlide, Posted, WorkerAnswers } from "./worker_messages";
+
+/** What crates/web-renderer's `WebRenderer` offers. */
+interface WebRenderer {
+  add_font(bytes: Uint8Array): void;
+  add_picture(name: string, bytes: Uint8Array): boolean;
+  set_playlist(bytes: Uint8Array, ccliLicense: number | undefined): boolean;
+  slide_count(): number;
+  slide_size(index: number): Uint32Array;
+  pieces_of(index: number): string[];
+  keep_pictures(names: string[]): void;
+  render(index: number, width: number, height: number): Uint8Array<ArrayBuffer> | undefined;
+}
+
+/** The renderer as wasm-bindgen's no-modules output defines it. */
+interface Bindgen {
+  (options: { module_or_path: ArrayBuffer }): Promise<unknown>;
+  data_fingerprint(): string;
+  WebRenderer: new () => WebRenderer;
+}
+
+declare const wasm_bindgen: Bindgen;
+declare function importScripts(...urls: string[]): void;
+declare function postMessage(message: Answer, transfer?: Transferable[]): void;
+
+let renderer: WebRenderer | null = null;
+
+async function start(): Promise<string | null> {
+  try {
+    const response = await fetch("../renderer/web_renderer_bg.wasm");
+    if (!response.ok) return null;
+    const bytes = await response.arrayBuffer();
+    // Older browsers lack WebAssembly features the renderer uses.
+    if (typeof WebAssembly !== "object" || !WebAssembly.validate(bytes)) return null;
+    importScripts("../renderer/web_renderer.js");
+    await wasm_bindgen({ module_or_path: bytes });
+    renderer = new wasm_bindgen.WebRenderer();
+    return wasm_bindgen.data_fingerprint();
+  } catch {
+    return null;
+  }
+}
+
+function render(slide: number, width: number): DrawnSlide | null {
+  if (!renderer) return null;
+  const [slideWidth, slideHeight] = renderer.slide_size(slide);
+  if (!slideWidth || !slideHeight) return null;
+  const height = Math.max(1, Math.round((width * slideHeight) / slideWidth));
+  const pixels = renderer.render(slide, width, height);
+  if (!pixels) return null;
+  return {
+    width,
+    height,
+    pixels: new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.length),
+  };
+}
+
+async function answer(request: Posted): Promise<WorkerAnswers[keyof WorkerAnswers]> {
+  switch (request.call) {
+    case "start":
+      return start();
+    case "setPlaylist":
+      return renderer?.set_playlist(request.bytes, request.ccliLicense)
+        ? renderer.slide_count()
+        : null;
+    case "addFont":
+      renderer?.add_font(request.bytes);
+      return null;
+    case "addPicture":
+      return renderer?.add_picture(request.name, request.bytes) ?? false;
+    case "piecesOf":
+      return renderer?.pieces_of(request.slide) ?? [];
+    case "keepPictures":
+      renderer?.keep_pictures(request.names);
+      return null;
+    case "render":
+      return render(request.slide, request.width);
+  }
+}
+
+// One request at a time, in order: the renderer isn't re-entrant.
+let queue = Promise.resolve();
+addEventListener("message", (event: MessageEvent<Posted>) => {
+  const request = event.data;
+  queue = queue.then(async () => {
+    const value = await answer(request);
+    const pixels = value && typeof value === "object" && "pixels" in value ? value.pixels : null;
+    postMessage({ number: request.number, value }, pixels ? [pixels.buffer] : []);
+  });
+});

@@ -30,11 +30,11 @@ The live slide is drawn by OpenPresenter's own renderer, built as WebAssembly fr
 
 It is a web app: in Safari, **Share → Add to Home Screen** (in Chrome, **Add to Home screen**) puts the OpenPresenter logo on the home screen, and it opens full screen.
 
-It works in Chrome 90, Firefox 90 and Safari 14.1 or newer; an older browser is told it is too old.
+It works in Chrome 96, Firefox 90 and Safari 15 or newer; an older browser is told it is too old.
 
 Tap **Controller** to pair: check that the code matches the one under **Settings → Connections → Remote Controller** in OpenPresenter, type the password if asked, and tap Pair. The device remembers the pairing and signs in again whenever Controller is tapped; the logo goes back home and stops being a Controller. The device's name is in the navbar, with a pencil to change it.
 
-As a Controller it shows the live slide, drawn on the device, with Previous and Next under it. OpenPresenter offers the open playlist ahead (its slides, pictures, videos' posters and fonts), and the remote keeps what it fetched, so during the service only the live slide's number is sent. A tap says "Going to the next slide" until OpenPresenter confirms, even through a dropped connection, and asks again once connected. Playlists over 500 MB aren't kept, and the least recently used are dropped past 900 MB. Drawing slides needs Chrome 96, Firefox 79 or Safari 15; older browsers keep the buttons. It also shows and Macros, Props and Timers tabs like OpenPresenter's quick menu: tap a pinned macro to run it, a prop to put it on or take it off, and start, stop or reset a timer. OpenPresenter sends everything once, then only what changes; running timers count down on the device. The remote takes OpenPresenter's UI theme (Violet, Dark or Orange) as soon as it connects, and changes with it.
+As a Controller it shows the live slide, drawn on the device, with Previous and Next under it. OpenPresenter offers the playlist as it was opened or last saved (its slides, pictures, videos' posters and fonts), and the remote keeps what it fetched, so a save sends only what changed and during the service only the live slide's number is sent. A playlist never saved, or a live slide added since the last save, shows "Please save the playlist on OpenPresenter to view the slides." Slides are drawn in a worker, off the page's thread. A tap says "Going to the next slide" until OpenPresenter confirms, even through a dropped connection, and asks again once connected. Playlists over 500 MB aren't kept, and the least recently used are dropped past 900 MB. It also shows Macros, Props and Timers tabs like OpenPresenter's quick menu: tap a pinned macro to run it, a prop to put it on or take it off, and start, stop or reset a timer. OpenPresenter sends everything once, then only what changes; running timers count down on the device. The remote takes OpenPresenter's UI theme (Violet, Dark or Orange) as soon as it connects, and changes with it.
 
 The connection is encrypted (X25519, Ed25519 and ChaCha20-Poly1305, with [noble](https://paulmillr.com/noble/)), since the page itself comes over plain HTTP.
 
@@ -79,7 +79,10 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`ts/controls/controls.ts`](ts/controls/controls.ts) | The Controller screen's buttons: Previous and Next, and the Macros and Props tabs, as OpenPresenter last sent them. |
 | [`ts/slides/slides.ts`](ts/slides/slides.ts) | The live slide: takes the offered playlist, fetches the pieces not kept, and draws the live slide with only its own pictures loaded. |
 | [`ts/slides/moves.ts`](ts/slides/moves.ts) | Previous and Next: one move waits for OpenPresenter at a time, with a line saying where it is going, and is asked again after reconnecting. |
-| [`ts/slides/renderer.ts`](ts/slides/renderer.ts) | Loads OpenPresenter's slide renderer (`build/renderer/`), if the browser can run it. |
+| [`ts/slides/renderer.ts`](ts/slides/renderer.ts) | Starts the slide worker and asks it to read playlists and draw slides, off the page's own thread. |
+| [`ts/slides/worker.ts`](ts/slides/worker.ts) | The slide worker (`build/js/slide-worker.js`): loads OpenPresenter's slide renderer (`build/renderer/`), if the browser can run it, and draws with it. |
+| [`ts/slides/worker_messages.ts`](ts/slides/worker_messages.ts) | What the page and the slide worker send each other. |
+| [`ts/slides/showing.ts`](ts/slides/showing.ts) | What the slide area shows: the live slide, a blank, or a message asking for a save. |
 | [`ts/slides/store.ts`](ts/slides/store.ts) | Playlists' pieces kept on the device (IndexedDB), within 500 MB a playlist and 900 MB in all. |
 | [`ts/slides/messages.ts`](ts/slides/messages.ts) | Reading the playlist offer and the live slide. |
 | [`ts/controls/timers.ts`](ts/controls/timers.ts) | The Timers tab, counting down on the device between OpenPresenter's messages. |

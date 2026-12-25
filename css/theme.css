@@ -206,6 +206,13 @@ body {
   color: #adb5bd;
 }
 
+/* A slide the remote doesn't have yet: crossed out, under the message. */
+.slide-cross {
+  background:
+    linear-gradient(to top right, transparent calc(50% - 1px), #495057 50%, transparent calc(50% + 1px)),
+    linear-gradient(to bottom right, transparent calc(50% - 1px), #495057 50%, transparent calc(50% + 1px));
+}
+
 /* A prop is drawn over black, as in OpenPresenter. */
 .prop-picture {
   background: #000;

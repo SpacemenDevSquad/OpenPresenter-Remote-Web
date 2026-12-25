@@ -7,10 +7,7 @@ import { chacha20poly1305 } from "@noble/ciphers/chacha.js";
  * direction has its own key, so both count from zero. */
 function nonce(count: number): Uint8Array {
   const bytes = new Uint8Array(12);
-  // Two halves: Safari 14 has no setBigUint64.
-  const view = new DataView(bytes.buffer);
-  view.setUint32(4, Math.floor(count / 2 ** 32));
-  view.setUint32(8, count % 2 ** 32);
+  new DataView(bytes.buffer).setBigUint64(4, BigInt(count));
   return bytes;
 }
 

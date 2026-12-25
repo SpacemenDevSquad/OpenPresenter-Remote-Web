@@ -15,6 +15,10 @@ export interface Offer {
   pieces: PieceInfo[];
 }
 
+/** What OpenPresenter offers: a playlist, nothing open, or a playlist
+ * never saved (its slides come once it is). */
+export type Offered = Offer | "nothing" | "unsaved";
+
 /** Which slide is live, in which playlist. Either may be `null`. */
 export interface LiveSlide {
   playlist: string | null;
@@ -30,11 +34,11 @@ function size(value: unknown): number | null {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
 
-/** The offer in a `playlist` message: `null` when none is open,
- * `undefined` if it isn't one or is malformed. */
-export function readOffer(message: Record<string, unknown>): Offer | null | undefined {
+/** What a `playlist` message offers; `undefined` if it isn't one or is
+ * malformed. */
+export function readOffer(message: Record<string, unknown>): Offered | undefined {
   if (message.type !== "playlist") return undefined;
-  if (message.playlist === null) return null;
+  if (message.playlist === null) return message.unsaved === true ? "unsaved" : "nothing";
   const fields = message.playlist as Record<string, unknown> | undefined;
   const ownSize = size(fields?.size);
   if (

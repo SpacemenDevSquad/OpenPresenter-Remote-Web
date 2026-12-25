@@ -97,8 +97,7 @@ export class PieceStore {
       this.memory.set(name, bytes);
       return;
     }
-    // An ArrayBuffer of its own: Safari 14 stores those, and the piece
-    // may be part of a larger message.
+    // A copy: the piece may be part of a larger message.
     await done(store.put(bytes.slice().buffer, name));
   }
 

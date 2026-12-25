@@ -43,5 +43,5 @@
 | ✅ | The live slide above Previous and Next, drawn on the device by OpenPresenter's own renderer (WebAssembly): videos as their posters, cameras and displays as gray boxes |
 | ✅ | The playlist fetched ahead and kept on the device (IndexedDB), so the service sends only the live slide's number; 500 MB a playlist, 900 MB kept |
 | ✅ | "Going to the next slide" / "Going back a slide" until OpenPresenter confirms, kept through a dropped connection and asked again |
-| ⬜ | Draw slides in Safari 14 and Chrome 90 too (the renderer needs Safari 15, Chrome 96) |
-| ⬜ | Draw slides on a worker thread, so a large slide never holds up a tap |
+| ✅ | Slides drawn on a worker thread, so a large slide never holds up a tap |
+| ✅ | Edits reach the remote when the playlist is saved, fetching only what changed; a playlist never saved, or a live slide added since the save, asks for it to be saved |
