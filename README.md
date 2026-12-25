@@ -20,10 +20,10 @@ npm run build      # builds build/ once, as released
 npm run check      # checks the TypeScript, and that no file is over 400 lines
 npm test           # runs the unit tests
 npm run clean      # deletes build/
-npm run renderer   # builds the slide renderer from ../OpenPresenter into renderer/
+npm run renderer   # builds the slide renderer (wasm/) into renderer/
 ```
 
-The live slide is drawn by OpenPresenter's own renderer, built as WebAssembly from its `crates/web-renderer`. `npm run renderer` needs [Rust](https://rustup.rs) with `rustup target add wasm32-unknown-unknown`, and an OpenPresenter checkout beside this one (or its path after the command); the first time it installs the matching `wasm-bindgen` tool into `.tools/`. Without it the remote works, but shows no slides. A release always builds it from OpenPresenter's `main` branch, so every OpenPresenter release has a web remote release beside it (see [`docs/releases.md`](docs/releases.md)).
+The live slide is drawn by OpenPresenter's own renderer, built as WebAssembly by the crate in [`wasm/`](wasm/). `npm run renderer` needs [Rust](https://rustup.rs) with `rustup target add wasm32-unknown-unknown`, and an OpenPresenter checkout beside this one, whose `model` and `slide-render` it uses; the first time it installs the matching `wasm-bindgen` tool into `.tools/`. Without it the remote works, but shows no slides. A release always builds it from OpenPresenter's `main` branch, so every OpenPresenter release has a web remote release beside it (see [`docs/releases.md`](docs/releases.md)).
 
 `build/` can also be opened straight from the disk (`build/index.html`). It is never committed.
 
@@ -99,7 +99,8 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`css/theme.css`](css/theme.css) | The remote's look in the theme's colors, through Bootstrap's variables. |
 | [`docs/features.md`](docs/features.md) | What is built, and what is wanted. |
 | [`docs/releases.md`](docs/releases.md) | How releases go: one beside every OpenPresenter release. |
-| [`scripts/build-renderer.mjs`](scripts/build-renderer.mjs) | Builds OpenPresenter's slide renderer as WebAssembly into `renderer/`, installing the matching `wasm-bindgen` the first time. |
+| [`wasm/`](wasm/) | The slide renderer as a Rust crate, built to WebAssembly; its README lists its files. |
+| [`scripts/build-renderer.mjs`](scripts/build-renderer.mjs) | Builds `wasm/` into `renderer/`, installing the matching `wasm-bindgen` the first time. |
 | [`scripts/test.mjs`](scripts/test.mjs) | `npm test`: bundles `tests/**/*.test.ts` for Node and runs them with its test runner. |
 | [`scripts/check-layout.mjs`](scripts/check-layout.mjs) | Fails `npm run check` when an HTML, TypeScript, CSS or script file is over 400 lines. |
 | [`build.mjs`](build.mjs) | Builds `build/` with esbuild (hashed file names, `version.json` with the oldest browsers it works in, the slide renderer if built), serves it while working, and cleans it. |
@@ -113,4 +114,4 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 
 ## License
 
-GPL-3.0-or-later, like OpenPresenter, whose slide renderer it includes. What the build bundles keeps its own license: Bootstrap (MIT), whose notice is at the top of `build/css/remote.css`, the noble cryptography libraries (MIT, by Paul Miller), and Inter (SIL Open Font License 1.1), whose license is copied to `build/fonts/`.
+GPL-3.0-or-later, like OpenPresenter, whose slide renderer it includes. What the build bundles keeps its own license: Bootstrap (MIT), whose notice is at the top of `build/css/remote.css`, the noble cryptography libraries (MIT, by Paul Miller), wasm-bindgen's glue in `build/renderer/` (MIT or Apache-2.0), and Inter (SIL Open Font License 1.1), whose license is copied to `build/fonts/`.

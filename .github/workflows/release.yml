@@ -44,12 +44,16 @@ jobs:
           ref: main
           path: OpenPresenter
 
+      # wasm/Cargo.toml finds it beside this repository, as when working.
+      - name: Put OpenPresenter beside this repository
+        run: mv OpenPresenter ../OpenPresenter
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
 
       - name: Build the slide renderer
-        run: node scripts/build-renderer.mjs OpenPresenter
+        run: npm run renderer
 
       - name: Build
         env:

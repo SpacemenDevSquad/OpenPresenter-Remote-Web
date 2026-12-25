@@ -12,9 +12,11 @@ npm run serve        # build, rebuild on changes, serve build/ at http://localho
 npm run build        # build/ once, as released
 npm run check        # TypeScript's type check, and no file over 400 lines
 npm test             # the unit tests
+npm run renderer     # the slide renderer (wasm/), from the OpenPresenter checkout beside this one
+cargo test --manifest-path wasm/Cargo.toml   # its tests
 ```
 
-Before calling a change done: `npm run check`, `npm test` and `npm run build`, with no errors or warnings.
+Before calling a change done: `npm run check`, `npm test` and `npm run build`, with no errors or warnings. After changing `wasm/`, also its tests and `cargo clippy --manifest-path wasm/Cargo.toml --all-targets -- -D warnings`.
 
 ## One step at a time
 
@@ -35,15 +37,22 @@ Before calling a change done: `npm run check`, `npm test` and `npm run build`, w
 | `html/` | The pages, `manifest.json` and `images/`, copied to the top of `build/`. `index.html` is the remote; the build points it at the hashed script and stylesheet. |
 | `ts/` | TypeScript. `ts/main.ts` is the start; esbuild bundles it and what it imports into `build/js/remote.js`. |
 | `tests/` | Unit tests (`node:test`), in the same folders as `ts/`, run by `npm test`. They test the remote alone; working with OpenPresenter is tried by hand. |
+| `wasm/` | The slide renderer: a Rust crate using OpenPresenter's `model` and `slide-render` from the checkout beside this one, built to WebAssembly into `renderer/` (never committed). |
 | `css/` | Styles. `css/main.css` imports Bootstrap, Inter and `theme.css`; esbuild bundles them into `build/css/remote.css`. |
 | `docs/` | `features.md`, and notes on decisions. |
 | `build/` | Made by the build, never committed. Its contents are the release zip. |
-| `scripts/` | Checks run by `npm run check`, the test runner, and `build-renderer.mjs`, which builds OpenPresenter's slide renderer into `renderer/` (never committed). |
+| `scripts/` | Checks run by `npm run check`, the test runner, and `build-renderer.mjs`, which builds `wasm/` into `renderer/`. |
 | `.github/workflows/` | `check.yml` on every pull request; `release.yml` builds the zip for a `v*` tag. |
 
 - New behavior gets a test in `tests/`; a bug gets one that fails before the fix. Test behavior, not fixed text.
-- No HTML, TypeScript, CSS or script file is longer than 400 lines, counting comments and blank lines. `npm run check` fails on one that is (`scripts/check-layout.mjs`). Files are split by what they do, into folders by job, never into `part2.ts`.
+- No HTML, TypeScript, CSS, script or Rust file is longer than 400 lines, counting comments and blank lines. `npm run check` fails on one that is (`scripts/check-layout.mjs`). Files are split by what they do, into folders by job, never into `part2.ts`.
 - `README.md` lists the files. Adding, moving, renaming or deleting one updates it in the same commit.
+
+## On its own
+
+This repository stands alone. Its checks, tests and CI test only the remote: none runs OpenPresenter or checks the two together. Working with OpenPresenter is tried by hand by the owner. The one tie is the build: `wasm/` uses OpenPresenter's `model` and `slide-render`, and a release builds it from OpenPresenter's `main`.
+
+What only the remote uses belongs here, not in OpenPresenter.
 
 ## Offline and small
 
@@ -60,6 +69,7 @@ The version is in `package.json`. A release is a `v<version>` tag pushed by the 
 
 ## Code
 
+- Rust in `wasm/` follows OpenPresenter's rules: rustdoc on every public item, no `unwrap()` outside tests, tests in `wasm/tests/unit/` with only a `#[path]` hook in the source.
 - TypeScript in strict mode. No `any`, and no `!` unless a comment says why it can't fail.
 - Full, clear names: `slideIndex`, not `si`. American spelling.
 - Comments say *why*, not *what*. Every exported function has a doc comment.

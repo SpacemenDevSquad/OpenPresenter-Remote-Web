@@ -1,14 +1,14 @@
-// Checks the layout rule in CLAUDE.md: no HTML, TypeScript, CSS or script
-// file is longer than 400 lines, counting comments and blank lines. Run by
+// Checks the layout rule in CLAUDE.md: no HTML, TypeScript, CSS, script or
+// Rust file is longer than 400 lines, counting comments and blank lines. Run by
 // `npm run check`, so pull requests are checked too.
 
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 
 const LONGEST = 400;
-const FOLDERS = ["html", "ts", "tests", "css", "scripts"];
+const FOLDERS = ["html", "ts", "tests", "css", "scripts", "wasm/src", "wasm/tests"];
 const TOP_FILES = ["build.mjs"];
-const CHECKED = /\.(html|ts|css|mjs|js)$/;
+const CHECKED = /\.(html|ts|css|mjs|js|rs)$/;
 
 /** Every checked file under `folder`. */
 async function filesIn(folder) {
