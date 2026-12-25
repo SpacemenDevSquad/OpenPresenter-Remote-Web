@@ -16,6 +16,8 @@ export interface LinkHandlers {
   secured(code: string): void;
   /** OpenPresenter said something (a sealed JSON object). */
   message(message: Record<string, unknown>): void;
+  /** OpenPresenter sent a piece of the open playlist that was asked for. */
+  piece(name: string, bytes: Uint8Array): void;
   /** OpenPresenter isn't the one this device paired with. The link
    * stops until {@link Link.restart}. */
   identityChanged(): void;
@@ -126,12 +128,18 @@ export class Link {
       for (;;) {
         const received = await inbox.next();
         if (typeof received === "string") continue;
-        const message = secured.channel.open(received);
-        if (typeof message !== "object" || message === null) {
+        const plain = secured.channel.open(received);
+        const piece = plain ? readPiece(plain) : null;
+        if (piece) {
+          this.handlers.piece(piece.name, piece.bytes);
+          continue;
+        }
+        const message = plain ? readJson(plain) : null;
+        if (message === null) {
           socket.close();
           return;
         }
-        this.handlers.message(message as Record<string, unknown>);
+        this.handlers.message(message);
       }
     } catch (error) {
       if (error instanceof IdentityChanged && this.socket === socket) {
@@ -140,5 +148,26 @@ export class Link {
       }
       socket.close();
     }
+  }
+}
+
+/** A playlist piece: a zero byte, the name's length in two bytes, the
+ * name, then the bytes (crates/network's src/remote/playlist.rs). */
+function readPiece(plain: Uint8Array): { name: string; bytes: Uint8Array } | null {
+  if (plain.length < 3 || plain[0] !== 0) return null;
+  const length = (plain[1] << 8) | plain[2];
+  const name = new TextDecoder().decode(plain.subarray(3, 3 + length));
+  return { name, bytes: plain.subarray(3 + length) };
+}
+
+/** `plain` as a JSON object, or `null`. */
+function readJson(plain: Uint8Array): Record<string, unknown> | null {
+  try {
+    const message: unknown = JSON.parse(new TextDecoder().decode(plain));
+    return typeof message === "object" && message !== null
+      ? (message as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
   }
 }

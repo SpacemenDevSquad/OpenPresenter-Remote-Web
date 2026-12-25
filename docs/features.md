@@ -40,3 +40,8 @@
 | ✅ | Quick taps never zoom on a phone; pinching still does |
 | ✅ | Macros, Props and Timers tabs as grids, as OpenPresenter's quick menu: run pinned macros, put props on and off (with their pictures), start, stop and reset timers |
 | ✅ | Kept up to date with little traffic: only what changed is sent, each prop picture once, and running timers count down on the device |
+| ✅ | The live slide above Previous and Next, drawn on the device by OpenPresenter's own renderer (WebAssembly): videos as their posters, cameras and displays as gray boxes |
+| ✅ | The playlist fetched ahead and kept on the device (IndexedDB), so the service sends only the live slide's number; 500 MB a playlist, 900 MB kept |
+| ✅ | "Going to the next slide" / "Going back a slide" until OpenPresenter confirms, kept through a dropped connection and asked again |
+| ⬜ | Draw slides in Safari 14 and Chrome 90 too (the renderer needs Safari 15, Chrome 96) |
+| ⬜ | Draw slides on a worker thread, so a large slide never holds up a tap |

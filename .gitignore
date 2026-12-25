@@ -5,6 +5,10 @@ node_modules/
 build/
 *.zip
 
+# The slide renderer and the tool that builds it: `npm run renderer`.
+renderer/
+.tools/
+
 # Logs
 npm-debug.log*
 *.log

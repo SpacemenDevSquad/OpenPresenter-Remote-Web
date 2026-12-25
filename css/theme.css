@@ -191,6 +191,21 @@ body {
   opacity: 0.35;
 }
 
+/* The live slide, over black as on the displays. */
+.slide-frame {
+  background: #000;
+  overflow: hidden;
+}
+
+.slide-frame canvas {
+  width: 100%;
+  height: 100%;
+}
+
+#slide-message {
+  color: #adb5bd;
+}
+
 /* A prop is drawn over black, as in OpenPresenter. */
 .prop-picture {
   background: #000;

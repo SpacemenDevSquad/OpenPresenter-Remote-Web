@@ -1,9 +1,11 @@
-// The Controller screen: Previous and Next, then Macros, Props and Timers
-// tabs, a copy of OpenPresenter's quick menu. Everything shown is what
+// The Controller screen's buttons: Previous and Next (the live slide above
+// them is ../slides), then Macros, Props and Timers tabs, a copy of
+// OpenPresenter's quick menu. Everything shown is what
 // OpenPresenter last sent; tapping asks it, and what it sends back shows
 // the change.
 
 import { element } from "../screens/screens";
+import type { Direction } from "../slides/moves";
 import {
   pictureAddress,
   readMacros,
@@ -26,17 +28,17 @@ const pictures = new Map<number, string>();
 const shownPictures = new Map<number, HTMLImageElement>();
 let send: Send = () => undefined;
 
-/** Wires the buttons and tabs, once. */
-export function wireControls(sender: Send): void {
+/** Wires the buttons and tabs, once. Previous and Next go to `move`. */
+export function wireControls(sender: Send, move: (direction: Direction) => void): void {
   send = sender;
-  for (const [id, type] of [
+  for (const [id, direction] of [
     ["previous-slide", "previous"],
     ["next-slide", "next"],
-  ]) {
+  ] as const) {
     const button = element(id);
     button.addEventListener("click", () => {
       flash(button);
-      send({ type });
+      move(direction);
     });
   }
   for (const tab of TABS) {

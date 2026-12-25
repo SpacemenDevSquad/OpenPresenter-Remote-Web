@@ -7,6 +7,8 @@
 //   build/js/main-<hash>.js     ts/main.ts and what it imports, minified
 //   build/css/main-<hash>.css   Bootstrap, Inter and css/, minified
 //   build/fonts/…               Inter's font files, and its license
+//   build/renderer/…            OpenPresenter's slide renderer, if built
+//                               (npm run renderer)
 //   build/version.json          package.json's version, and the oldest
 //                               browsers it works in (BROWSERS)
 //
@@ -22,7 +24,7 @@
 
 import * as esbuild from "esbuild";
 import { cp, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { watch } from "node:fs";
+import { existsSync, watch } from "node:fs";
 import path from "node:path";
 
 const OUT = "build";
@@ -70,6 +72,14 @@ const finishing = {
         path.join(OUT, "version.json"),
         JSON.stringify({ version, browsers: BROWSERS }),
       );
+      // The slide renderer, built from OpenPresenter (npm run renderer).
+      // Without it the remote works but shows no slides; a release needs
+      // it.
+      if (existsSync("renderer")) {
+        await cp("renderer", path.join(OUT, "renderer"), { recursive: true });
+      } else if (process.env.REQUIRE_RENDERER) {
+        throw new Error("No renderer/: run npm run renderer first.");
+      }
       // Inter's license must travel with its font files.
       await cp(
         "node_modules/@fontsource-variable/inter/LICENSE",

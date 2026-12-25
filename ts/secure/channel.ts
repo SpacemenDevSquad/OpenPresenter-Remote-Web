@@ -34,13 +34,13 @@ export class Channel {
     return new Uint8Array(sealed);
   }
 
-  /** What `sealed` says, or `null` if it was changed, replayed or not
-   * JSON. */
-  open(sealed: Uint8Array): unknown {
+  /** The bytes sealed in `sealed`, or `null` if it was changed or
+   * replayed. */
+  open(sealed: Uint8Array): Uint8Array | null {
     try {
       const plain = chacha20poly1305(this.opening, nonce(this.received)).decrypt(sealed);
       this.received += 1;
-      return JSON.parse(new TextDecoder().decode(plain));
+      return plain;
     } catch {
       return null;
     }

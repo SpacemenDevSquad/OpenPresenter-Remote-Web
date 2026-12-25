@@ -34,7 +34,26 @@ jobs:
             exit 1
           fi
 
+      # The slide renderer comes from OpenPresenter's main branch, built
+      # fresh for every release: an OpenPresenter release always has a web
+      # remote release beside it (docs/releases.md).
+      - name: Get OpenPresenter
+        uses: actions/checkout@v7
+        with:
+          repository: SpacemenDevSquad/OpenPresenter
+          ref: main
+          path: OpenPresenter
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Build the slide renderer
+        run: node scripts/build-renderer.mjs OpenPresenter
+
       - name: Build
+        env:
+          REQUIRE_RENDERER: "1"
         run: npm run build
 
       - name: Zip

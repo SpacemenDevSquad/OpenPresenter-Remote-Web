@@ -36,7 +36,7 @@ Before calling a change done: `npm run check` and `npm run build`, with no error
 | `css/` | Styles. `css/main.css` imports Bootstrap, Inter and `theme.css`; esbuild bundles them into `build/css/remote.css`. |
 | `docs/` | `features.md`, and notes on decisions. |
 | `build/` | Made by the build, never committed. Its contents are the release zip. |
-| `scripts/` | Checks run by `npm run check`. |
+| `scripts/` | Checks run by `npm run check`, and `build-renderer.mjs`, which builds OpenPresenter's slide renderer into `renderer/` (never committed). |
 | `.github/workflows/` | `check.yml` on every pull request; `release.yml` builds the zip for a `v*` tag. |
 
 - No HTML, TypeScript, CSS or script file is longer than 400 lines, counting comments and blank lines. `npm run check` fails on one that is (`scripts/check-layout.mjs`). Files are split by what they do, into folders by job, never into `part2.ts`.
@@ -53,7 +53,7 @@ Before calling a change done: `npm run check` and `npm run build`, with no error
 
 ## Releases
 
-The version is in `package.json`. A release is a `v<version>` tag pushed by the owner; `release.yml` refuses a tag that doesn't match.
+The version is in `package.json`. A release is a `v<version>` tag pushed by the owner; `release.yml` refuses a tag that doesn't match. Every OpenPresenter release has a web remote release beside it, whose renderer is built from OpenPresenter's `main` (`docs/releases.md`).
 
 ## Code
 

@@ -13,6 +13,7 @@ import {
   wirePairing,
 } from "../screens/pairing";
 import { cleanName, guessDeviceName } from "./device_name";
+import { SlideView } from "../slides/slides";
 import { Link } from "./link";
 import { applyTheme } from "./theme";
 import { readOptions, refusalText, text, type Options } from "./messages";
@@ -27,6 +28,7 @@ import {
 /** The remote, from the page's start. */
 export class Flow {
   private readonly link: Link;
+  private readonly slides: SlideView;
   private options: Options | null = null;
   /** This connection's pairing code. */
   private code = "";
@@ -56,6 +58,7 @@ export class Flow {
           this.signedIn = false;
         },
         message: (message) => this.heard(message),
+        piece: (name, bytes) => this.slides.piece(name, bytes),
         identityChanged: () => show("changed"),
       },
       () => rememberedPairing()?.identity ?? null,
@@ -71,7 +74,11 @@ export class Flow {
       cancel: () => this.goHome(),
     });
     wireDeviceName((name) => this.renamed(name));
-    wireControls((request) => this.link.send(request));
+    this.slides = new SlideView((request) => this.link.send(request));
+    wireControls(
+      (request) => this.link.send(request),
+      (direction) => this.slides.moves.press(direction),
+    );
   }
 
   /** Shows the waiting screen and connects. */
@@ -104,7 +111,7 @@ export class Flow {
         applyTheme(message.name);
         break;
       default:
-        heardControls(message);
+        if (!this.slides.heard(message)) heardControls(message);
     }
   }
 
@@ -184,6 +191,7 @@ export class Flow {
   private showController(): void {
     // What it controls follows at once.
     clearControls();
+    this.slides.reconnected();
     this.signedIn = true;
     showText("home-problem", "");
     show("controller");

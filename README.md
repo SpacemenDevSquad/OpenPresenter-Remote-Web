@@ -19,7 +19,10 @@ Open http://localhost:8000 in a browser, or http://\<this computer's address\>:8
 npm run build      # builds build/ once, as released
 npm run check      # checks the TypeScript, and that no file is over 400 lines
 npm run clean      # deletes build/
+npm run renderer   # builds the slide renderer from ../OpenPresenter into renderer/
 ```
+
+The live slide is drawn by OpenPresenter's own renderer, built as WebAssembly from its `crates/web-renderer`. `npm run renderer` needs [Rust](https://rustup.rs) with `rustup target add wasm32-unknown-unknown`, and an OpenPresenter checkout beside this one (or its path after the command); the first time it installs the matching `wasm-bindgen` tool into `.tools/`. Without it the remote works, but shows no slides. A release always builds it from OpenPresenter's `main` branch, so every OpenPresenter release has a web remote release beside it (see [`docs/releases.md`](docs/releases.md)).
 
 `build/` can also be opened straight from the disk (`build/index.html`). It is never committed.
 
@@ -31,7 +34,7 @@ It works in Chrome 90, Firefox 90 and Safari 14.1 or newer; an older browser is 
 
 Tap **Controller** to pair: check that the code matches the one under **Settings → Connections → Remote Controller** in OpenPresenter, type the password if asked, and tap Pair. The device remembers the pairing and signs in again whenever Controller is tapped; the logo goes back home and stops being a Controller. The device's name is in the navbar, with a pencil to change it.
 
-As a Controller it shows Previous and Next, and Macros, Props and Timers tabs like OpenPresenter's quick menu: tap a pinned macro to run it, a prop to put it on or take it off, and start, stop or reset a timer. OpenPresenter sends everything once, then only what changes; running timers count down on the device. The remote takes OpenPresenter's UI theme (Violet, Dark or Orange) as soon as it connects, and changes with it.
+As a Controller it shows the live slide, drawn on the device, with Previous and Next under it. OpenPresenter offers the open playlist ahead (its slides, pictures, videos' posters and fonts), and the remote keeps what it fetched, so during the service only the live slide's number is sent. A tap says "Going to the next slide" until OpenPresenter confirms, even through a dropped connection, and asks again once connected. Playlists over 500 MB aren't kept, and the least recently used are dropped past 900 MB. Drawing slides needs Chrome 96, Firefox 79 or Safari 15; older browsers keep the buttons. It also shows and Macros, Props and Timers tabs like OpenPresenter's quick menu: tap a pinned macro to run it, a prop to put it on or take it off, and start, stop or reset a timer. OpenPresenter sends everything once, then only what changes; running timers count down on the device. The remote takes OpenPresenter's UI theme (Violet, Dark or Orange) as soon as it connects, and changes with it.
 
 The connection is encrypted (X25519, Ed25519 and ChaCha20-Poly1305, with [noble](https://paulmillr.com/noble/)), since the page itself comes over plain HTTP.
 
@@ -73,7 +76,12 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`ts/screens/screens.ts`](ts/screens/screens.ts) | Which screen is shown (they cross-fade), and finding the page's elements. |
 | [`ts/screens/device_name_field.ts`](ts/screens/device_name_field.ts) | The device's name in the navbar, edited in place. |
 | [`ts/screens/pairing.ts`](ts/screens/pairing.ts) | The pairing screen: the code and the password. |
-| [`ts/controls/controls.ts`](ts/controls/controls.ts) | The Controller screen: Previous and Next, and the Macros and Props tabs, as OpenPresenter last sent them. |
+| [`ts/controls/controls.ts`](ts/controls/controls.ts) | The Controller screen's buttons: Previous and Next, and the Macros and Props tabs, as OpenPresenter last sent them. |
+| [`ts/slides/slides.ts`](ts/slides/slides.ts) | The live slide: takes the offered playlist, fetches the pieces not kept, and draws the live slide with only its own pictures loaded. |
+| [`ts/slides/moves.ts`](ts/slides/moves.ts) | Previous and Next: one move waits for OpenPresenter at a time, with a line saying where it is going, and is asked again after reconnecting. |
+| [`ts/slides/renderer.ts`](ts/slides/renderer.ts) | Loads OpenPresenter's slide renderer (`build/renderer/`), if the browser can run it. |
+| [`ts/slides/store.ts`](ts/slides/store.ts) | Playlists' pieces kept on the device (IndexedDB), within 500 MB a playlist and 900 MB in all. |
+| [`ts/slides/messages.ts`](ts/slides/messages.ts) | Reading the playlist offer and the live slide. |
 | [`ts/controls/timers.ts`](ts/controls/timers.ts) | The Timers tab, counting down on the device between OpenPresenter's messages. |
 | [`ts/controls/messages.ts`](ts/controls/messages.ts) | Reading what OpenPresenter sends about macros, props, timers and pictures. |
 | [`ts/controls/symbols.ts`](ts/controls/symbols.ts) | Macros' symbols, drawn as OpenPresenter draws them. |
@@ -86,9 +94,11 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`css/themes.css`](css/themes.css) | OpenPresenter's three UI themes' colors (Violet, Dark, Orange). |
 | [`css/theme.css`](css/theme.css) | The remote's look in the theme's colors, through Bootstrap's variables. |
 | [`docs/features.md`](docs/features.md) | What is built, and what is wanted. |
+| [`docs/releases.md`](docs/releases.md) | How releases go: one beside every OpenPresenter release. |
+| [`scripts/build-renderer.mjs`](scripts/build-renderer.mjs) | Builds OpenPresenter's slide renderer as WebAssembly into `renderer/`, installing the matching `wasm-bindgen` the first time. |
 | [`scripts/check-layout.mjs`](scripts/check-layout.mjs) | Fails `npm run check` when an HTML, TypeScript, CSS or script file is over 400 lines. |
-| [`build.mjs`](build.mjs) | Builds `build/` with esbuild (hashed file names, `version.json` with the oldest browsers it works in), serves it while working, and cleans it. |
-| [`.github/workflows/release.yml`](.github/workflows/release.yml) | On a version tag (`v0.2.0`): checks, builds, zips `build/` and attaches it to a GitHub release. |
+| [`build.mjs`](build.mjs) | Builds `build/` with esbuild (hashed file names, `version.json` with the oldest browsers it works in, the slide renderer if built), serves it while working, and cleans it. |
+| [`.github/workflows/release.yml`](.github/workflows/release.yml) | On a version tag (`v0.2.0`): checks, builds the slide renderer from OpenPresenter's `main`, builds, zips `build/` and attaches it to a GitHub release. |
 | [`.github/workflows/check.yml`](.github/workflows/check.yml) | Checks and builds every pull request and every change to `main`. |
 | [`.github/pull_request_template.md`](.github/pull_request_template.md) | What every pull request says: what and why, how it was tested, size, and a checklist. |
 | [`package.json`](package.json) | The remote's version (which a release tag must match), the npm scripts, and the versions of esbuild, TypeScript, Bootstrap, Inter and the noble libraries. |
@@ -97,4 +107,4 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 
 ## License
 
-GPL-3.0-or-later, like OpenPresenter. What the build bundles keeps its own license: Bootstrap (MIT), whose notice is at the top of `build/css/remote.css`, the noble cryptography libraries (MIT, by Paul Miller), and Inter (SIL Open Font License 1.1), whose license is copied to `build/fonts/`.
+GPL-3.0-or-later, like OpenPresenter, whose slide renderer it includes. What the build bundles keeps its own license: Bootstrap (MIT), whose notice is at the top of `build/css/remote.css`, the noble cryptography libraries (MIT, by Paul Miller), and Inter (SIL Open Font License 1.1), whose license is copied to `build/fonts/`.
