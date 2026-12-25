@@ -18,6 +18,7 @@ Open http://localhost:8000 in a browser, or http://\<this computer's address\>:8
 ```sh
 npm run build      # builds build/ once, as released
 npm run check      # checks the TypeScript, and that no file is over 400 lines
+npm test           # runs the unit tests
 npm run clean      # deletes build/
 npm run renderer   # builds the slide renderer from ../OpenPresenter into renderer/
 ```
@@ -99,13 +100,15 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`docs/features.md`](docs/features.md) | What is built, and what is wanted. |
 | [`docs/releases.md`](docs/releases.md) | How releases go: one beside every OpenPresenter release. |
 | [`scripts/build-renderer.mjs`](scripts/build-renderer.mjs) | Builds OpenPresenter's slide renderer as WebAssembly into `renderer/`, installing the matching `wasm-bindgen` the first time. |
+| [`scripts/test.mjs`](scripts/test.mjs) | `npm test`: bundles `tests/**/*.test.ts` for Node and runs them with its test runner. |
 | [`scripts/check-layout.mjs`](scripts/check-layout.mjs) | Fails `npm run check` when an HTML, TypeScript, CSS or script file is over 400 lines. |
 | [`build.mjs`](build.mjs) | Builds `build/` with esbuild (hashed file names, `version.json` with the oldest browsers it works in, the slide renderer if built), serves it while working, and cleans it. |
 | [`.github/workflows/release.yml`](.github/workflows/release.yml) | On a version tag (`v0.2.0`): checks, builds the slide renderer from OpenPresenter's `main`, builds, zips `build/` and attaches it to a GitHub release. |
-| [`.github/workflows/check.yml`](.github/workflows/check.yml) | Checks and builds every pull request and every change to `main`. |
+| [`.github/workflows/check.yml`](.github/workflows/check.yml) | Checks, tests and builds every pull request and every change to `main`. |
 | [`.github/pull_request_template.md`](.github/pull_request_template.md) | What every pull request says: what and why, how it was tested, size, and a checklist. |
 | [`package.json`](package.json) | The remote's version (which a release tag must match), the npm scripts, and the versions of esbuild, TypeScript, Bootstrap, Inter and the noble libraries. |
-| [`tsconfig.json`](tsconfig.json) | TypeScript's settings for the type check (esbuild does the compiling). |
+| [`tsconfig.json`](tsconfig.json) | TypeScript's settings for the type check of `ts/` and `tests/` (esbuild does the compiling). |
+| [`tests/`](tests/) | Unit tests, in the same folders as `ts/`: the playlist and live messages, what the slide area shows, hex, the sealed channel, timer text, the controls' messages and device names. `tests/node.d.ts` types the bit of Node's test runner they use. |
 | [`CLAUDE.md`](CLAUDE.md) | The rules for working on this project. |
 
 ## License

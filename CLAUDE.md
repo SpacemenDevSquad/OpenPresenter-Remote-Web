@@ -11,8 +11,10 @@ npm install          # once, and after package.json changes
 npm run serve        # build, rebuild on changes, serve build/ at http://localhost:8000
 npm run build        # build/ once, as released
 npm run check        # TypeScript's type check, and no file over 400 lines
+npm test             # the unit tests
 ```
 
+Before calling a change done: `npm run check`, `npm test` and `npm run build`, with no errors or warnings.
 
 ## One step at a time
 
@@ -32,12 +34,14 @@ npm run check        # TypeScript's type check, and no file over 400 lines
 |---|---|
 | `html/` | The pages, `manifest.json` and `images/`, copied to the top of `build/`. `index.html` is the remote; the build points it at the hashed script and stylesheet. |
 | `ts/` | TypeScript. `ts/main.ts` is the start; esbuild bundles it and what it imports into `build/js/remote.js`. |
+| `tests/` | Unit tests (`node:test`), in the same folders as `ts/`, run by `npm test`. They test the remote alone; working with OpenPresenter is tried by hand. |
 | `css/` | Styles. `css/main.css` imports Bootstrap, Inter and `theme.css`; esbuild bundles them into `build/css/remote.css`. |
 | `docs/` | `features.md`, and notes on decisions. |
 | `build/` | Made by the build, never committed. Its contents are the release zip. |
-| `scripts/` | Checks run by `npm run check`, and `build-renderer.mjs`, which builds OpenPresenter's slide renderer into `renderer/` (never committed). |
+| `scripts/` | Checks run by `npm run check`, the test runner, and `build-renderer.mjs`, which builds OpenPresenter's slide renderer into `renderer/` (never committed). |
 | `.github/workflows/` | `check.yml` on every pull request; `release.yml` builds the zip for a `v*` tag. |
 
+- New behavior gets a test in `tests/`; a bug gets one that fails before the fix. Test behavior, not fixed text.
 - No HTML, TypeScript, CSS or script file is longer than 400 lines, counting comments and blank lines. `npm run check` fails on one that is (`scripts/check-layout.mjs`). Files are split by what they do, into folders by job, never into `part2.ts`.
 - `README.md` lists the files. Adding, moving, renaming or deleting one updates it in the same commit.
 

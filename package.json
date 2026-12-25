@@ -10,6 +10,7 @@
     "renderer": "node scripts/build-renderer.mjs",
     "serve": "node build.mjs --serve",
     "check": "tsc --noEmit && node scripts/check-layout.mjs",
+    "test": "node scripts/test.mjs",
     "clean": "node build.mjs --clean"
   },
   "devDependencies": {

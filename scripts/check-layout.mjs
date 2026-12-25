@@ -6,7 +6,7 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 
 const LONGEST = 400;
-const FOLDERS = ["html", "ts", "css", "scripts"];
+const FOLDERS = ["html", "ts", "tests", "css", "scripts"];
 const TOP_FILES = ["build.mjs"];
 const CHECKED = /\.(html|ts|css|mjs|js)$/;
 
