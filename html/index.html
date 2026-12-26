@@ -95,40 +95,57 @@
         </section>
         <section id="screen-controller">
           <h1 class="visually-hidden">Controller</h1>
-          <div id="slide-frame" class="ratio ratio-16x9 slide-frame rounded mb-2">
-            <canvas id="slide-canvas" role="img" aria-label="Live slide"></canvas>
-            <div id="slide-cross" class="slide-cross d-none" aria-hidden="true"></div>
-            <div id="slide-message" class="d-flex align-items-center justify-content-center text-center small p-3 d-none"></div>
+          <div id="controller-pages" class="controller-pages">
+            <div id="page-slides" class="controller-page" role="tabpanel" aria-labelledby="show-slides-page">
+              <div id="slide-frame" class="ratio ratio-16x9 slide-frame rounded mb-2">
+                <canvas id="slide-canvas" role="img" aria-label="Live slide"></canvas>
+                <div id="slide-cross" class="slide-cross d-none" aria-hidden="true"></div>
+                <div id="slide-message" class="d-flex align-items-center justify-content-center text-center small p-3 d-none"></div>
+              </div>
+              <div id="slide-progress" class="slide-progress mb-2 d-none" tabindex="0" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-describedby="slide-progress-details">
+                <div class="slide-progress-track"><div id="slide-progress-fill" class="slide-progress-fill"></div></div>
+                <div id="slide-progress-details" class="slide-progress-details small" role="tooltip"></div>
+              </div>
+              <p id="slide-waiting" class="small text-body-secondary text-center mb-2 d-none" aria-live="polite"></p>
+              <div class="d-flex gap-3">
+                <button id="previous-slide" type="button" class="btn btn-outline-secondary slide-button" aria-label="Previous slide" disabled>
+                  <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+                </button>
+                <button id="next-slide" type="button" class="btn btn-outline-secondary slide-button" aria-label="Next slide" disabled>
+                  <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+            <div id="page-controls" class="controller-page" role="tabpanel" aria-labelledby="show-controls-page">
+              <div class="nav nav-pills nav-fill mb-3" role="tablist">
+                <button id="show-macros" type="button" class="nav-link active" role="tab" aria-selected="true">Macros</button>
+                <button id="show-props" type="button" class="nav-link" role="tab" aria-selected="false">Props</button>
+                <button id="show-timers" type="button" class="nav-link" role="tab" aria-selected="false">Timers</button>
+              </div>
+              <div id="tab-macros" role="tabpanel">
+                <div id="macros-grid" class="row row-cols-3 row-cols-sm-4 g-2"></div>
+                <p id="macros-none" class="text-body-secondary text-center my-4 d-none">No pinned macros.</p>
+              </div>
+              <div id="tab-props" class="d-none" role="tabpanel">
+                <div id="props-grid" class="row row-cols-2 row-cols-sm-3 g-2"></div>
+                <p id="props-none" class="text-body-secondary text-center my-4 d-none">No props.</p>
+              </div>
+              <div id="tab-timers" class="d-none" role="tabpanel">
+                <div id="timers-grid" class="row row-cols-2 g-2"></div>
+                <p id="timers-none" class="text-body-secondary text-center my-4 d-none">No timers.</p>
+              </div>
+            </div>
           </div>
-          <div id="slide-progress" class="slide-progress mb-2 d-none" tabindex="0" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-describedby="slide-progress-details">
-            <div class="slide-progress-track"><div id="slide-progress-fill" class="slide-progress-fill"></div></div>
-            <div id="slide-progress-details" class="slide-progress-details small" role="tooltip"></div>
-          </div>
-          <p id="slide-waiting" class="small text-body-secondary text-center mb-2 d-none" aria-live="polite"></p>
-          <div class="d-flex gap-3 mb-4">
-            <button id="previous-slide" type="button" class="btn btn-outline-secondary slide-button" aria-label="Previous slide" disabled>
-              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          <div class="glass-tabs" role="tablist" aria-label="Views">
+            <span id="glass-pill" class="glass-pill" aria-hidden="true"></span>
+            <button id="show-slides-page" type="button" class="glass-tab" role="tab" aria-selected="true" aria-controls="page-slides">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H3z M8 20h8 M12 16v4"/></svg>
+              Slides
             </button>
-            <button id="next-slide" type="button" class="btn btn-outline-secondary slide-button" aria-label="Next slide" disabled>
-              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+            <button id="show-controls-page" type="button" class="glass-tab" role="tab" aria-selected="false" aria-controls="page-controls">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"/></svg>
+              Controls
             </button>
-          </div>
-          <div class="nav nav-pills nav-fill mb-3" role="tablist">
-            <button id="show-macros" type="button" class="nav-link active" role="tab" aria-selected="true">Macros</button>
-            <button id="show-props" type="button" class="nav-link" role="tab" aria-selected="false">Props</button>
-            <button id="show-timers" type="button" class="nav-link" role="tab" aria-selected="false">Timers</button>
-          </div>
-          <div id="tab-macros" role="tabpanel">
-            <div id="macros-grid" class="row row-cols-3 row-cols-sm-4 g-2"></div>
-            <p id="macros-none" class="text-body-secondary text-center my-4 d-none">No pinned macros.</p>
-          </div>
-          <div id="tab-props" class="d-none" role="tabpanel">
-            <div id="props-grid" class="row row-cols-2 row-cols-sm-3 g-2"></div>
-            <p id="props-none" class="text-body-secondary text-center my-4 d-none">No props.</p>
-          </div>
-          <div id="tab-timers" class="d-none" role="tabpanel">
-            <div id="timers-grid" class="row row-cols-2 g-2"></div>
-            <p id="timers-none" class="text-body-secondary text-center my-4 d-none">No timers.</p>
           </div>
         </section>
         <section id="screen-changed">

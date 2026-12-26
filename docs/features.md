@@ -37,6 +37,7 @@
 | ✅ | Previous and Next: arrows of the same size, flashing the theme's highlight when pressed, grayed out when there is nowhere to go (Next with nothing live shows the first slide) |
 | ✅ | OpenPresenter's UI theme (Violet, Dark, Orange), as it says, changing with it; opens in the last one |
 | ✅ | Quick taps never zoom on a phone; pinching still does |
+| ✅ | Two views, Slides (the live slide, Previous and Next) and Controls (Macros, Props and Timers), swiped between or chosen in a floating glass bar like iOS's, whose pill follows the swipe; it starts on Slides |
 | ✅ | Macros, Props and Timers tabs as grids, as OpenPresenter's quick menu: run pinned macros, put props on and off (with their pictures), start, stop and reset timers |
 | ✅ | Kept up to date with little traffic: only what changed is sent, each prop picture once, and running timers count down on the device |
 | ✅ | The live slide above Previous and Next, drawn on the device by OpenPresenter's own renderer (WebAssembly): videos as their posters, cameras and displays as gray boxes |

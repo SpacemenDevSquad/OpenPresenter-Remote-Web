@@ -26,6 +26,11 @@ export function show(screen: Screen): void {
   }
 }
 
+/** The screen shown now. */
+export function shownScreen(): Screen {
+  return current;
+}
+
 /** The element with `id`. The page has them all (html/index.html), so a
  * missing one is a mistake in the page, said plainly. */
 export function element(id: string): HTMLElement {

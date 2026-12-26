@@ -5,7 +5,8 @@
 import { showConnection } from "../connection/indicator";
 import { clearControls, heardControls, wireControls } from "../controls/controls";
 import { showDeviceName, wireDeviceName } from "../screens/device_name_field";
-import { element, show, showText } from "../screens/screens";
+import { ControllerPages } from "../screens/pages";
+import { element, show, showText, shownScreen } from "../screens/screens";
 import {
   showPairing,
   showPairingProblem,
@@ -29,6 +30,7 @@ import {
 export class Flow {
   private readonly link: LinkClient;
   private readonly slides: SlideView;
+  private readonly pages = new ControllerPages();
   private options: Options | null = null;
   /** This connection's pairing code. */
   private code = "";
@@ -208,6 +210,8 @@ export class Flow {
     this.slides.reconnected();
     this.signedIn = true;
     showText("home-problem", "");
+    // Arriving starts on Slides; signing in again after a drop stays put.
+    if (shownScreen() !== "controller") this.pages.showSlides();
     show("controller");
   }
 
