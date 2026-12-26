@@ -10,7 +10,7 @@ import { element, showText } from "../screens/screens";
 import { playlistPieceName, readLive, readOffer, type LiveSlide, type Offered } from "./messages";
 import { SlideMoves } from "./moves";
 import { DrawnSlides, nearbySlides } from "./nearby";
-import { DownloadProgress } from "./progress";
+import { SlideProgress } from "./progress";
 import { SlideRenderer } from "./renderer";
 import { shownFor } from "./showing";
 import type { Refusal } from "./store";
@@ -25,6 +25,9 @@ const RESTARTS_PER_MINUTE = 3;
 /** The widest the slide is drawn, in pixels, however large the screen. */
 const LARGEST_WIDTH = 1920;
 
+/** Over the live slide, crossed out, until it is drawn. */
+const RENDERING_TEXT = "Slide is rendering, please wait…";
+
 const REFUSAL_TEXT: Record<Refusal, string> = {
   too_big: "Playlist too big to show",
   no_space: "Not enough space for slides",
@@ -37,7 +40,9 @@ function isPicture(name: string): boolean {
 /** The live slide and Previous and Next. */
 export class SlideView {
   readonly moves: SlideMoves;
-  private readonly progress = new DownloadProgress();
+  private readonly progress = new SlideProgress();
+  /** The slide on the canvas, and its width, or `null`. */
+  private painted: { slide: number; width: number } | null = null;
   private renderer: SlideRenderer | null = null;
   private offered: Offered = "nothing";
   private live: LiveSlide = { playlist: null, slide: null };
@@ -224,6 +229,7 @@ export class SlideView {
 
   private async draw(): Promise<void> {
     const shown = shownFor(this.offered, this.live, this.slideCount);
+    if (shown.kind !== "slide") this.progress.rendering(0, 0);
     if (shown.kind === "message") return this.say(shown.text, shown.cross);
     if (shown.kind === "waiting") return;
     if (shown.kind === "blank") {
@@ -238,7 +244,9 @@ export class SlideView {
       this.picturesAdded.clear();
     }
     const ready = this.drawn.get(shown.slide, width);
-    if (ready) this.paint(ready);
+    if (ready) this.paint(ready, shown.slide);
+    // Not drawn ahead: it shows as soon as it is, crossed out until then.
+    else if (this.painted?.slide !== shown.slide) this.say(RENDERING_TEXT, true);
     const nearby = nearbySlides(shown.slide, this.slideCount ?? 0);
     const picturesOf = new Map<number, string[]>();
     for (const slide of nearby) picturesOf.set(slide, await renderer.piecesOf(slide));
@@ -252,6 +260,12 @@ export class SlideView {
       if (!pictures.has(name)) this.picturesAdded.delete(name);
     }
     const changes = this.drawnChanges;
+    const showDrawn = () =>
+      this.progress.rendering(
+        nearby.filter((slide) => this.drawn.get(slide, width)).length,
+        nearby.length,
+      );
+    showDrawn();
     for (const slide of nearby) {
       // A tap or a resize since: what shows now is drawn first.
       if (this.drawAgain) return;
@@ -261,8 +275,11 @@ export class SlideView {
       if (!drawing) continue;
       // A slide still missing a picture is drawn again once it comes.
       if (complete && changes === this.drawnChanges) this.drawn.put(slide, width, drawing);
-      if (slide === shown.slide && this.isShown(slide)) this.paint(drawing);
+      if (slide === shown.slide && this.isShown(slide)) this.paint(drawing, slide);
+      showDrawn();
     }
+    // Done for now; a slide still missing a picture is drawn when it comes.
+    this.progress.rendering(0, 0);
   }
 
   /** Gives the renderer the pictures `names` it lacks, shrunk for slides
@@ -297,7 +314,8 @@ export class SlideView {
     return now.kind === "slide" && now.slide === slide;
   }
 
-  private paint(drawn: DrawnSlide): void {
+  private paint(drawn: DrawnSlide, slide: number): void {
+    this.painted = { slide, width: drawn.width };
     element("slide-frame").style.setProperty(
       "--bs-aspect-ratio",
       `${(drawn.height / drawn.width) * 100}%`,
@@ -312,6 +330,7 @@ export class SlideView {
   private clearCanvas(): void {
     const canvas = element("slide-canvas") as HTMLCanvasElement;
     canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+    this.painted = null;
   }
 
   /** Shows `text` over the slide instead of it, crossed out if `cross`;

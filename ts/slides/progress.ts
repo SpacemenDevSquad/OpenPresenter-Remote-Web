@@ -1,6 +1,7 @@
-// The bar under the live slide while the playlist's pieces download, as
-// OpenPresenter shows its own work going on: how much has arrived, and on
-// hover what it is.
+// The bar under the live slide while the playlist's pieces download, or
+// while the slides around the live one are drawn, as OpenPresenter shows
+// its own work going on: how far along it is, and on hover what it is. A
+// download shows first.
 
 import { element } from "../screens/screens";
 
@@ -16,13 +17,21 @@ export function progressDetails(name: string, received: number, total: number): 
   return `Downloading ${name}\nDownloaded: ${megabytes(received)} of ${megabytes(total)} MB`;
 }
 
+/** The bar's details while slides are drawn. */
+export function renderingDetails(drawn: number, total: number): string {
+  return `Rendering the slides\nDrawn: ${drawn} of ${total}`;
+}
+
 /** How far along `received` of `total` bytes is, from 0 to 1. */
 export function progressFraction(received: number, total: number): number {
   return total > 0 ? Math.min(1, received / total) : 1;
 }
 
-/** The download of one offer's missing pieces. */
-export class DownloadProgress {
+/** The download of one offer's missing pieces, and the drawing of the
+ * slides around the live one. */
+export class SlideProgress {
+  /** Slides drawn of those to draw, while some aren't. */
+  private drawing: { drawn: number; total: number } | null = null;
   private name = "";
   private received = 0;
   private total = 0;
@@ -55,17 +64,31 @@ export class DownloadProgress {
     this.show();
   }
 
+  /** `drawn` of the `total` slides around the live one are drawn; all of
+   * them hides the bar. */
+  rendering(drawn: number, total: number): void {
+    this.drawing = drawn < total ? { drawn, total } : null;
+    this.show();
+  }
+
   private show(): void {
     const bar = element("slide-progress");
-    bar.classList.toggle("d-none", this.sizes.size === 0);
-    if (this.sizes.size === 0) return;
-    const percent = Math.round(progressFraction(this.received, this.total) * 100);
+    const downloading = this.sizes.size > 0;
+    bar.classList.toggle("d-none", !downloading && this.drawing === null);
+    let fraction: number;
+    let details: string;
+    if (downloading) {
+      fraction = progressFraction(this.received, this.total);
+      details = progressDetails(this.name, this.received, this.total);
+    } else if (this.drawing) {
+      fraction = progressFraction(this.drawing.drawn, this.drawing.total);
+      details = renderingDetails(this.drawing.drawn, this.drawing.total);
+    } else {
+      return;
+    }
+    const percent = Math.round(fraction * 100);
     element("slide-progress-fill").style.width = `${percent}%`;
     bar.setAttribute("aria-valuenow", String(percent));
-    element("slide-progress-details").textContent = progressDetails(
-      this.name,
-      this.received,
-      this.total,
-    );
+    element("slide-progress-details").textContent = details;
   }
 }
