@@ -48,8 +48,9 @@
   overflow: hidden;
   border-radius: 6px;
   background: #000;
+  /* Inside the card, so the view's edges never cut it off. */
   outline: 2px solid transparent;
-  outline-offset: 2px;
+  outline-offset: -2px;
   transition: outline-color var(--op-fade) ease-out;
 }
 
@@ -80,8 +81,28 @@
   opacity: 0.4;
 }
 
+/* Live: red, with a LIVE tag in the corner, as in OpenPresenter. */
 .slide-card.live .slide-card-picture {
-  outline-color: var(--op-highlight);
+  outline: 3px solid var(--bs-danger);
+  outline-offset: -3px;
+}
+
+.slide-live-tag {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  display: none;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--bs-danger);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.slide-card.live .slide-live-tag {
+  display: block;
 }
 
 .slide-card.live {

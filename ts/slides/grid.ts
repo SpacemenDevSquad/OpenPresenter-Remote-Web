@@ -156,7 +156,11 @@ export class SlideGrid {
     const image = document.createElement("img");
     image.alt = "";
     image.decoding = "async";
-    picture.append(image);
+    const tag = document.createElement("span");
+    tag.className = "slide-live-tag";
+    tag.textContent = "LIVE";
+    tag.setAttribute("aria-hidden", "true");
+    picture.append(image, tag);
     const caption = document.createElement("span");
     caption.className = "slide-card-caption";
     const number = document.createElement("span");
