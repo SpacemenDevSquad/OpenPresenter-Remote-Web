@@ -8,6 +8,7 @@ OpenPresenter's slide renderer built as WebAssembly, so the remote draws the liv
 | [`.cargo/config.toml`](.cargo/config.toml) | Builds for WebAssembly with SIMD, which tiny-skia draws faster with. |
 | [`Cargo.lock`](Cargo.lock) | The versions it is built with. |
 | [`src/lib.rs`](src/lib.rs) | What JavaScript can call. |
+| [`src/outline.rs`](src/outline.rs) | The playlist as the Slides view lists it: dividers, decks' titles, and slides with their numbers and labels. |
 | [`src/playlist.rs`](src/playlist.rs) | Holds a playlist and its pictures and fonts, and draws its slides. |
 | [`tests/unit/`](tests/unit/) | The tests, in the same folders as `src/`. |
 

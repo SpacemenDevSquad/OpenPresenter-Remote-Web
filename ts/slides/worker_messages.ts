@@ -18,7 +18,10 @@ export type WorkerRequest =
   | { call: "addPicture"; name: string; largest: number }
   | { call: "piecesOf"; slide: number }
   | { call: "keepPictures"; names: string[] }
-  | { call: "render"; slide: number; width: number };
+  | { call: "render"; slide: number; width: number }
+  | { call: "outline" }
+  /** Slide `slide` drawn small, `width` pixels wide, for the Slides view. */
+  | { call: "thumbnail"; slide: number; width: number };
 
 /** A slide drawn by the worker: its pixels (RGBA) at `width` × `height`,
  * in the slide's own shape. */
@@ -26,6 +29,31 @@ export interface DrawnSlide {
   width: number;
   height: number;
   pixels: Uint8ClampedArray<ArrayBuffer>;
+}
+
+/** One line of the Slides view: wasm/'s `OutlineEntry`. */
+export interface OutlineLine {
+  kind: "divider" | "deck" | "slide";
+  /** A divider's or deck's title. */
+  title: string;
+  /** A divider's color, or a slide's label color, as `#RRGGBB`; "" for none. */
+  color: string;
+  /** A slide's number in running order, from 0. */
+  slide: number;
+  /** A slide's number in its deck, from 1. */
+  number: number;
+  disabled: boolean;
+  /** The label, on the first slide of its section; "" otherwise. */
+  label: string;
+}
+
+/** A slide drawn small, as a JPEG; `complete` unless a picture it shows
+ * hasn't arrived, when it is drawn again once it has. */
+export interface Thumbnail {
+  width: number;
+  height: number;
+  image: Blob;
+  complete: boolean;
 }
 
 /** What each request is answered with. */
@@ -43,6 +71,8 @@ export interface WorkerAnswers {
   piecesOf: string[];
   keepPictures: null;
   render: DrawnSlide | null;
+  outline: OutlineLine[];
+  thumbnail: Thumbnail | null;
 }
 
 /** A numbered request, as posted. */

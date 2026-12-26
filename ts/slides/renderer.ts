@@ -8,7 +8,9 @@ import type {
   Answer,
   Broken,
   DrawnSlide,
+  OutlineLine,
   Stored,
+  Thumbnail,
   WorkerAnswers,
   WorkerRequest,
 } from "./worker_messages";
@@ -153,5 +155,15 @@ export class SlideRenderer {
   /** Slide `slide`, `width` pixels wide. */
   render(slide: number, width: number): Promise<DrawnSlide | null> {
     return this.ask({ call: "render", slide, width });
+  }
+
+  /** The playlist as the Slides view lists it. */
+  outline(): Promise<OutlineLine[]> {
+    return this.ask({ call: "outline" });
+  }
+
+  /** Slide `slide` drawn small, `width` pixels wide, for the Slides view. */
+  thumbnail(slide: number, width: number): Promise<Thumbnail | null> {
+    return this.ask({ call: "thumbnail", slide, width });
   }
 }

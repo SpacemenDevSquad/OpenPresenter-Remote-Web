@@ -120,6 +120,11 @@ impl PlaylistView {
         true
     }
 
+    /// The playlist shown.
+    pub fn presentation(&self) -> &Presentation {
+        &self.presentation
+    }
+
     /// How many slides it has, in running order.
     pub fn slide_count(&self) -> usize {
         self.presentation.slides().count()

@@ -1,7 +1,9 @@
-/* The Controller's two views, Controls and Clicker, side by side on a
-   track that a swipe slides (ts/screens/pages.ts), with a floating glass
-   tab bar at the bottom made after iOS 27's. The Controller fills the
-   window and never scrolls; only the Macros, Props and Timers lists do. */
+/* The Controller's three views. On a phone, Controls, Clicker and Slides
+   sit side by side on a track that a swipe slides (ts/screens/pages.ts),
+   with a floating glass tab bar at the bottom made after iOS 27's. From
+   768px wide all show at once: Clicker over Controls on the left, Slides
+   filling the right. The Controller fills the window and never scrolls;
+   only the Macros, Props and Timers lists and the Slides view do. */
 
 /* The room the floating bar takes at the bottom. */
 :root {
@@ -81,7 +83,8 @@ body[data-screen="controller"] #served-from {
   margin-inline: auto;
 }
 
-.controls-lists {
+.controls-lists,
+.slides-page {
   flex: 1 1 auto;
   min-height: 0;
   overflow-x: hidden;
@@ -92,16 +95,22 @@ body[data-screen="controller"] #served-from {
   padding-bottom: var(--op-tab-bar);
 }
 
-/* The bar, as iOS 27 draws it: a dark glass capsule with a faint rim,
-   188 by 62 points, floating 20 above the bottom. */
+.slides-page {
+  display: block;
+  position: relative;
+  margin-bottom: 0;
+}
+
+/* The bar, as iOS 27 draws it: a dark glass capsule with a faint rim, 62
+   points tall, 90 a tab, floating 20 above the bottom. */
 .glass-tabs {
   position: fixed;
   left: 50%;
   bottom: calc(1.25rem + env(safe-area-inset-bottom));
   z-index: 20;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  width: 188px;
+  grid-template-columns: repeat(3, 1fr);
+  width: 278px;
   height: 62px;
   padding: 4px;
   transform: translateX(-50%);
@@ -122,7 +131,7 @@ body[data-screen="controller"] #served-from {
   top: 4px;
   bottom: 4px;
   left: 4px;
-  width: calc(50% - 4px);
+  width: calc((100% - 8px) / 3);
   border-radius: 999px;
   background: rgb(0 0 0 / 62%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 4%);
@@ -158,4 +167,54 @@ body[data-screen="controller"] #served-from {
 .glass-tab:focus-visible {
   outline: 2px solid var(--op-accent);
   outline-offset: -2px;
+}
+
+/* Wide enough for every view at once: no bar, nothing to slide. */
+@media (min-width: 768px) {
+  body[data-screen="controller"] .remote {
+    max-width: 1600px;
+  }
+
+  .glass-tabs {
+    display: none;
+  }
+
+  .controller-pages {
+    margin: 0;
+    touch-action: auto;
+  }
+
+  .controller-track {
+    display: grid;
+    grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0 1.5rem;
+    transform: none !important;
+  }
+
+  .controller-page {
+    padding: 0 0 1.5rem;
+  }
+
+  #page-clicker {
+    grid-area: 1 / 1;
+    padding-bottom: 1rem;
+  }
+
+  #page-controls {
+    grid-area: 2 / 1;
+  }
+
+  #page-slides {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+
+  .clicker-page #slide-frame {
+    max-width: none;
+  }
+
+  .controls-lists {
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
 }

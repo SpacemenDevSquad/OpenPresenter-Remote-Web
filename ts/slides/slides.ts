@@ -7,12 +7,13 @@
 // them: this page only names them.
 
 import { element, showText } from "../screens/screens";
+import { SlideGrid } from "./grid";
 import { playlistPieceName, readLive, readOffer, type LiveSlide, type Offered } from "./messages";
 import { SlideMoves } from "./moves";
 import { DrawnSlides, nearbySlides } from "./nearby";
 import { SlideProgress } from "./progress";
 import { SlideRenderer } from "./renderer";
-import { shownFor } from "./showing";
+import { SAVE_TEXT, shownFor } from "./showing";
 import type { Refusal } from "./store";
 import type { DrawnSlide } from "./worker_messages";
 
@@ -37,9 +38,10 @@ function isPicture(name: string): boolean {
   return name.startsWith("image/") || name.startsWith("poster/");
 }
 
-/** The live slide and Previous and Next. */
+/** The live slide and Previous and Next, and the Slides view. */
 export class SlideView {
   readonly moves: SlideMoves;
+  private readonly grid: SlideGrid;
   private readonly progress = new SlideProgress();
   /** The slide on the canvas, and its width, or `null`. */
   private painted: { slide: number; width: number } | null = null;
@@ -74,6 +76,7 @@ export class SlideView {
     private readonly pieces: () => MessagePort,
   ) {
     this.moves = new SlideMoves(send);
+    this.grid = new SlideGrid(send);
     window.addEventListener("resize", () => this.requestDraw());
   }
 
@@ -90,6 +93,7 @@ export class SlideView {
     if (live) {
       this.live = live;
       this.moves.heardLive(live);
+      this.grid.setLive(live.playlist, live.slide);
       this.requestDraw();
       return true;
     }
@@ -115,6 +119,7 @@ export class SlideView {
     this.waiting.delete(sent);
     this.progress.done(sent);
     const kept = sent === "playlist" ? playlistPieceName(offered.id) : sent;
+    if (isPicture(sent)) this.grid.pieceArrived();
     this.use(kept)
       .then(() => this.requestDraw())
       .catch(() => undefined);
@@ -137,7 +142,7 @@ export class SlideView {
     this.restarts.push(now);
     if (this.restarts.length > RESTARTS_PER_MINUTE) {
       this.offerNumber++;
-      return this.say("Slides stopped. Reload to see them.");
+      return this.sayEverywhere("Slides stopped. Reload to see them.");
     }
     this.offerSoon(this.offered);
   }
@@ -149,21 +154,24 @@ export class SlideView {
     this.forgetDrawings();
     this.waiting.clear();
     this.progress.stop();
-    if (typeof offered === "string") return this.requestDraw();
+    if (typeof offered === "string") {
+      this.grid.say(offered === "nothing" ? "No playlist open" : SAVE_TEXT);
+      return this.requestDraw();
+    }
     const renderer = await SlideRenderer.start(
       this.pieces,
       (sent) => this.stored(sent),
       () => this.rendererBroke(),
     );
-    if (!renderer) return this.say("Slides can't show in this browser");
+    if (!renderer) return this.sayEverywhere("Slides can't show in this browser");
     if (renderer.fingerprint !== offered.fingerprint) {
-      return this.say("Update OpenPresenter or the Web Remote to see slides");
+      return this.sayEverywhere("Update OpenPresenter or the Web Remote to see slides");
     }
     this.renderer = renderer;
     const refusal = await renderer.keep(offered.id, offered.pieces);
     if (number !== this.offerNumber) return;
-    if (refusal) return this.say(REFUSAL_TEXT[refusal]);
-    this.say("Getting slides");
+    if (refusal) return this.sayEverywhere(REFUSAL_TEXT[refusal]);
+    this.sayEverywhere("Getting slides");
     const kept = await renderer.kept();
     // The playlist and its fonts first: nothing is drawn without them.
     for (const piece of offered.pieces) {
@@ -195,7 +203,11 @@ export class SlideView {
     if (name === playlistPieceName(offered.id)) {
       const count = await renderer.setPlaylist(name, offered.ccliLicense);
       this.forgetDrawings();
-      if (this.offered === offered) this.slideCount = count;
+      if (this.offered !== offered) return;
+      this.slideCount = count;
+      if (count === null) return;
+      this.grid.show(offered.id, await renderer.outline());
+      this.grid.setLive(this.live.playlist, this.live.slide);
     } else if (name.startsWith("font/") && !this.fontsAdded.has(name)) {
       this.fontsAdded.add(name);
       if (await renderer.addFont(name)) this.forgetDrawings();
@@ -206,6 +218,7 @@ export class SlideView {
   private forgetDrawings(): void {
     this.drawnChanges++;
     this.drawn.clear();
+    this.grid.forget();
   }
 
   /** Draws soon, once at a time: a burst of resizes draws twice, not once
@@ -230,11 +243,15 @@ export class SlideView {
   private async draw(): Promise<void> {
     const shown = shownFor(this.offered, this.live, this.slideCount);
     if (shown.kind !== "slide") this.progress.rendering(0, 0);
-    if (shown.kind === "message") return this.say(shown.text, shown.cross);
+    if (shown.kind === "message") {
+      this.say(shown.text, shown.cross);
+      return this.fillGrid();
+    }
     if (shown.kind === "waiting") return;
     if (shown.kind === "blank") {
       this.clearCanvas();
-      return this.say("");
+      this.say("");
+      return this.fillGrid();
     }
     const renderer = this.renderer;
     if (!renderer || [...this.waiting].some((name) => name.startsWith("font/"))) return;
@@ -280,6 +297,17 @@ export class SlideView {
     }
     // Done for now; a slide still missing a picture is drawn when it comes.
     this.progress.rendering(0, 0);
+    await this.fillGrid();
+  }
+
+  /** Draws the Slides view's slides not yet drawn, until a tap, a resize
+   * or a change needs the renderer. */
+  private async fillGrid(): Promise<void> {
+    const renderer = this.renderer;
+    if (!renderer || this.slideCount === null) return;
+    if ([...this.waiting].some((name) => name.startsWith("font/"))) return;
+    const changes = this.drawnChanges;
+    await this.grid.fill(renderer, () => this.drawAgain || changes !== this.drawnChanges);
   }
 
   /** Gives the renderer the pictures `names` it lacks, shrunk for slides
@@ -331,6 +359,12 @@ export class SlideView {
     const canvas = element("slide-canvas") as HTMLCanvasElement;
     canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
     this.painted = null;
+  }
+
+  /** Shows `text` instead of the slide and of the Slides view. */
+  private sayEverywhere(text: string): void {
+    this.grid.say(text);
+    this.say(text);
   }
 
   /** Shows `text` over the slide instead of it, crossed out if `cross`;

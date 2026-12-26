@@ -1,9 +1,11 @@
 /* The remote's styles, bundled into build/css/remote.css: Bootstrap does
-   nearly everything; theme.css gives it OpenPresenter's colors, pages.css the Controller's
-   two views. */
+   nearly everything; theme.css gives it OpenPresenter's colors, pages.css
+   lays out the Controller's views, and slide_grid.css draws the Slides
+   view. */
 
 @import "bootstrap/dist/css/bootstrap.min.css";
 @import "@fontsource-variable/inter/index.css";
 @import "./themes.css";
 @import "./theme.css";
 @import "./pages.css";
+@import "./slide_grid.css";

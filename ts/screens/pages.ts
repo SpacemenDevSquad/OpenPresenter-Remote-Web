@@ -1,14 +1,18 @@
-// The Controller's two views, Controls on the left and Clicker on the
-// right: a sideways swipe slides between them, or a tap in the glass bar,
-// whose pill follows and stretches on the way, like iOS's liquid glass.
-// The views are moved, never scrolled, so the Controller itself can't
-// scroll; it starts on Clicker.
+// The Controller's three views on a phone: Controls, Clicker and Slides,
+// left to right. A sideways swipe slides between them, or a tap in the
+// glass bar, whose pill follows and stretches on the way, like iOS's
+// liquid glass. The views are moved, never scrolled, so the Controller
+// itself can't scroll; it starts on Clicker. On a wider screen all three
+// show at once (css/pages.css), and there is nothing to slide.
 
 import { element } from "./screens";
 
 /** The views, left to right. */
 const CONTROLS = 0;
 const CLICKER = 1;
+const LAST = 2;
+/** As wide as css/pages.css shows every view at once. */
+const WIDE = "(min-width: 768px)";
 /** How much wider the pill grows halfway between the tabs. */
 const STRETCH = 0.25;
 /** How much flatter it gets then. */
@@ -21,13 +25,14 @@ const FLICK_SPEED = 0.35;
 /** How long the views take to settle, in milliseconds. */
 const SETTLE_MS = 380;
 
-const clamp = (value: number): number => Math.min(CLICKER, Math.max(CONTROLS, value));
+const clamp = (value: number): number => Math.min(LAST, Math.max(CONTROLS, value));
 
-/** The pill's transform at `progress`, from 0 (Controls) to 1 (Clicker):
- * moved across, and stretched most halfway unless motion is reduced. */
+/** The pill's transform at `progress`, from 0 (Controls) through 1
+ * (Clicker) to 2 (Slides): moved across, and stretched most halfway
+ * between two tabs unless motion is reduced. */
 export function pillTransform(progress: number, still: boolean): string {
   const at = clamp(progress);
-  const between = still ? 0 : Math.sin(Math.PI * at);
+  const between = still ? 0 : Math.sin(Math.PI * (at - Math.floor(at)));
   const width = 1 + STRETCH * between;
   const height = 1 - SQUASH * between;
   return `translateX(${(at * 100).toFixed(2)}%) scale(${width.toFixed(3)}, ${height.toFixed(3)})`;
@@ -37,7 +42,7 @@ export function pillTransform(progress: number, still: boolean): string {
  * either end they give only a third as much, as iOS's edges do. */
 export function dragged(progress: number): number {
   if (progress < CONTROLS) return progress / 3;
-  if (progress > CLICKER) return CLICKER + (progress - CLICKER) / 3;
+  if (progress > LAST) return LAST + (progress - LAST) / 3;
   return progress;
 }
 
@@ -68,9 +73,18 @@ export class ControllerPages {
   private readonly pages = element("controller-pages");
   private readonly track = element("controller-track");
   private readonly pill = element("glass-pill");
-  private readonly views = [element("page-controls"), element("page-clicker")];
-  private readonly tabs = [element("show-controls-page"), element("show-clicker-page")];
+  private readonly views = [
+    element("page-controls"),
+    element("page-clicker"),
+    element("page-slides"),
+  ];
+  private readonly tabs = [
+    element("show-controls-page"),
+    element("show-clicker-page"),
+    element("show-slides-page"),
+  ];
   private readonly still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  private readonly wide = window.matchMedia(WIDE);
   private current = CLICKER;
   private progress = CLICKER;
   private touch: Touch | null = null;
@@ -85,6 +99,13 @@ export class ControllerPages {
     this.pages.addEventListener("pointercancel", (event) => this.up(event));
     this.pages.addEventListener("click", (event) => this.swallowClick(event), true);
     this.tabs.forEach((tab, index) => tab.addEventListener("click", () => this.go(index)));
+    // Turned or resized past the width that shows every view.
+    this.wide.addEventListener("change", () => {
+      this.stop();
+      this.touch = null;
+      this.place(this.current);
+      this.choose(this.current);
+    });
     this.showClicker();
   }
 
@@ -96,7 +117,8 @@ export class ControllerPages {
   }
 
   private down(event: PointerEvent): void {
-    if (this.touch || (event.pointerType === "mouse" && event.button !== 0)) return;
+    if (this.wide.matches || this.touch) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
     this.touch = {
       id: event.pointerId,
       x: event.clientX,
@@ -182,12 +204,13 @@ export class ControllerPages {
     this.pill.style.transform = pillTransform(progress, this.still.matches);
   }
 
-  /** Marks view `index` chosen; the other can't be focused or tapped. */
+  /** Marks view `index` chosen; the others can't be focused or tapped,
+   * unless every view shows. */
   private choose(index: number): void {
     this.current = index;
     this.tabs.forEach((tab, at) => tab.setAttribute("aria-selected", String(at === index)));
     this.views.forEach((view, at) => {
-      view.inert = at !== index;
+      view.inert = !this.wide.matches && at !== index;
     });
   }
 

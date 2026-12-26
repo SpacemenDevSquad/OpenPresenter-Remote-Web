@@ -14,8 +14,10 @@
 
 use wasm_bindgen::prelude::wasm_bindgen;
 
+mod outline;
 mod playlist;
 
+pub use outline::{OutlineEntry, outline};
 pub use playlist::{PlaylistView, browser_file};
 
 /// The data fingerprint this renderer was built with
@@ -107,6 +109,12 @@ impl WebRenderer {
     /// How many slides it has, in running order.
     pub fn slide_count(&self) -> usize {
         self.0.slide_count()
+    }
+
+    /// The playlist as the Slides view lists it: dividers, decks' titles
+    /// and slides, in order.
+    pub fn outline(&self) -> Vec<OutlineEntry> {
+        outline(self.0.presentation())
     }
 
     /// The width and height slide `index` is designed at; empty if there

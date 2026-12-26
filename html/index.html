@@ -138,17 +138,26 @@
                   </button>
                 </div>
               </div>
+              <div id="page-slides" class="controller-page slides-page" role="tabpanel" aria-labelledby="show-slides-page" inert>
+                <h2 class="visually-hidden">Slides</h2>
+                <p id="slide-grid-message" class="text-body-secondary text-center my-5 d-none"></p>
+                <div id="slide-grid" class="slide-grid"></div>
+              </div>
             </div>
           </div>
           <div class="glass-tabs" role="tablist" aria-label="Views">
             <span id="glass-pill" class="glass-pill" aria-hidden="true"></span>
             <button id="show-controls-page" type="button" class="glass-tab" role="tab" aria-selected="false" aria-controls="page-controls">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="9" height="9" rx="2.2"/><rect x="13" y="2" width="9" height="9" rx="2.2"/><rect x="2" y="13" width="9" height="9" rx="2.2"/><rect x="13" y="13" width="9" height="9" rx="2.2"/></svg>
+              <svg viewBox="0 0 24 24" width="24" height="22" aria-hidden="true"><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></g><g fill="currentColor"><circle cx="15" cy="6" r="3"/><circle cx="8" cy="12" r="3"/><circle cx="17" cy="18" r="3"/></g></svg>
               Controls
             </button>
             <button id="show-clicker-page" type="button" class="glass-tab" role="tab" aria-selected="true" aria-controls="page-clicker">
-              <svg viewBox="0 0 28 22" width="28" height="22" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M5 1h18a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4V5a4 4 0 0 1 4-4z M11 6.5v9l7.5-4.5z"/></svg>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M7 3.8v16.4a1.2 1.2 0 0 0 1.8 1l13-8.2a1.2 1.2 0 0 0 0-2L8.8 2.8A1.2 1.2 0 0 0 7 3.8z"/></svg>
               Clicker
+            </button>
+            <button id="show-slides-page" type="button" class="glass-tab" role="tab" aria-selected="false" aria-controls="page-slides">
+              <svg viewBox="0 0 28 22" width="28" height="22" fill="currentColor" aria-hidden="true"><rect x="1" y="1.5" width="12" height="8.5" rx="2"/><rect x="15" y="1.5" width="12" height="8.5" rx="2"/><rect x="1" y="12" width="12" height="8.5" rx="2"/><rect x="15" y="12" width="12" height="8.5" rx="2"/></svg>
+              Slides
             </button>
           </div>
         </section>
