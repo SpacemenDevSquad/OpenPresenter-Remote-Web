@@ -2,11 +2,12 @@
 // renderer in the slide worker, from the playlist as OpenPresenter last
 // opened or saved it (ADR-0023 in OpenPresenter). Pieces already kept
 // aren't fetched again; during the service only the live slide's number
-// arrives.
+// arrives. The slides around the live one are drawn ahead (nearby.ts).
 
 import { element, showText } from "../screens/screens";
 import { playlistPieceName, readLive, readOffer, type LiveSlide, type Offered } from "./messages";
 import { SlideMoves } from "./moves";
+import { DrawnSlides, nearbySlides } from "./nearby";
 import { DownloadProgress } from "./progress";
 import { SlideRenderer } from "./renderer";
 import { shownFor } from "./showing";
@@ -39,9 +40,14 @@ export class SlideView {
   /** Slides in the renderer's playlist; `null` until it has the offered one. */
   private slideCount: number | null = null;
   private readonly fontsAdded = new Set<string>();
+  /** The live slide and those around it, drawn. */
+  private readonly drawn = new DrawnSlides<DrawnSlide>();
+  /** Counts changes to the playlist or its fonts, so a drawing started
+   * before one isn't kept. */
+  private drawnChanges = 0;
   /** Pictures the renderer has now. */
   private readonly picturesAdded = new Set<string>();
-  /** Pictures that arrived, until they are drawn or kept. */
+  /** Pictures that arrived, until they are kept. */
   private readonly arrived = new Map<string, Uint8Array>();
   /** Pieces asked for that haven't come. */
   private readonly waiting = new Set<string>();
@@ -94,7 +100,10 @@ export class SlideView {
     this.waiting.delete(name);
     this.progress.done(name);
     if (isPicture(kept)) this.arrived.set(kept, bytes);
-    void this.store.then((store) => store.put(kept, bytes)).catch(() => undefined);
+    void this.store
+      .then((store) => store.put(kept, bytes))
+      .then(() => this.arrived.delete(kept))
+      .catch(() => undefined);
     void this.use(kept, bytes).then(() => this.requestDraw());
   }
 
@@ -102,6 +111,7 @@ export class SlideView {
     const number = ++this.offerNumber;
     this.offered = offered;
     this.slideCount = null;
+    this.forgetDrawings();
     this.waiting.clear();
     this.progress.stop();
     this.arrived.clear();
@@ -148,11 +158,18 @@ export class SlideView {
     if (!renderer || typeof offered === "string") return;
     if (name === playlistPieceName(offered.id)) {
       const count = await renderer.setPlaylist(bytes, offered.ccliLicense);
+      this.forgetDrawings();
       if (this.offered === offered) this.slideCount = count;
     } else if (name.startsWith("font/") && !this.fontsAdded.has(name)) {
       this.fontsAdded.add(name);
       await renderer.addFont(bytes);
+      this.forgetDrawings();
     }
+  }
+
+  private forgetDrawings(): void {
+    this.drawnChanges++;
+    this.drawn.clear();
   }
 
   /** Draws soon, once at a time: a burst of resizes draws twice, not once
@@ -182,29 +199,59 @@ export class SlideView {
     }
     const renderer = this.renderer;
     if (!renderer || [...this.waiting].some((name) => name.startsWith("font/"))) return;
-    const pictures = await renderer.piecesOf(shown.slide);
+    const width = this.drawingWidth();
+    const ready = this.drawn.get(shown.slide, width);
+    if (ready) this.paint(ready);
+    const nearby = nearbySlides(shown.slide, this.slideCount ?? 0);
+    const pictures = new Set<string>();
+    const changes = this.drawnChanges;
+    for (const slide of nearby) {
+      // A tap or a resize since: what shows now is drawn first.
+      if (this.drawAgain) return;
+      const names = await renderer.piecesOf(slide);
+      for (const name of names) pictures.add(name);
+      if (this.drawn.get(slide, width)) continue;
+      const complete = await this.addPictures(renderer, names);
+      const drawing = await renderer.render(slide, width);
+      if (!drawing) continue;
+      // A slide still missing a picture is drawn again once it comes.
+      if (complete && changes === this.drawnChanges) this.drawn.put(slide, width, drawing);
+      if (slide === shown.slide && this.isShown(slide)) this.paint(drawing);
+    }
+    this.drawn.keepOnly(nearby);
+    void renderer.keepPictures([...pictures]);
+    for (const name of [...this.picturesAdded]) {
+      if (!pictures.has(name)) this.picturesAdded.delete(name);
+    }
+  }
+
+  /** Gives the renderer the pictures `names` it lacks. Returns whether it
+   * has all those that are coming. */
+  private async addPictures(renderer: SlideRenderer, names: string[]): Promise<boolean> {
     const store = await this.store;
-    for (const name of pictures) {
+    let complete = true;
+    for (const name of names) {
       if (this.picturesAdded.has(name)) continue;
       const bytes = this.arrived.get(name) ?? (await store.get(name));
       if (bytes && (await renderer.addPicture(name, bytes))) this.picturesAdded.add(name);
+      else if (this.waiting.has(name)) complete = false;
     }
-    void renderer.keepPictures(pictures);
-    for (const name of [...this.picturesAdded]) {
-      if (!pictures.includes(name)) this.picturesAdded.delete(name);
-    }
-    for (const name of [...this.arrived.keys()]) {
-      if (!this.waiting.has(name)) this.arrived.delete(name);
-    }
+    return complete;
+  }
+
+  /** The width slides are drawn, in pixels: the frame's, on this screen. */
+  private drawingWidth(): number {
     const frame = element("slide-frame");
-    const width = Math.min(
+    return Math.min(
       LARGEST_WIDTH,
       Math.max(1, Math.round(frame.clientWidth * window.devicePixelRatio)),
     );
-    const drawn = await renderer.render(shown.slide, width);
-    // Only if it is still the slide to show.
+  }
+
+  /** Whether slide `slide` is still the one to show. */
+  private isShown(slide: number): boolean {
     const now = shownFor(this.offered, this.live, this.slideCount);
-    if (drawn && now.kind === "slide" && now.slide === shown.slide) this.paint(drawn);
+    return now.kind === "slide" && now.slide === slide;
   }
 
   private paint(drawn: DrawnSlide): void {

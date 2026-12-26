@@ -44,4 +44,5 @@
 | ✅ | A bar under the live slide while the playlist downloads, as OpenPresenter's own: its name and the megabytes downloaded on hover or tap |
 | ✅ | "Going to the next slide" / "Going back a slide" until OpenPresenter confirms, kept through a dropped connection and asked again |
 | ✅ | Slides drawn on a worker thread, so a large slide never holds up a tap |
+| ✅ | The three slides after the live one and the two before drawn ahead, at the size they show, so Previous and Next show at once |
 | ✅ | Edits reach the remote when the playlist is saved, fetching only what changed; a playlist never saved, or a live slide added since the save, asks for it to be saved |
