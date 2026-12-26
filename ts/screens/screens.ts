@@ -8,11 +8,13 @@ const SCREENS: Screen[] = ["waiting", "home", "pairing", "controller", "changed"
 
 let current: Screen = "waiting";
 
-/** Cross-fades to `screen` (css/theme.css). The home screen's cards fade
- * in from below each time it comes back. */
+/** Cross-fades to `screen` (css/theme.css), and names it on the body for
+ * the styles that differ by screen (css/pages.css). The home screen's
+ * cards fade in from below each time it comes back. */
 export function show(screen: Screen): void {
   if (screen === current) return;
   current = screen;
+  document.body.dataset.screen = screen;
   for (const name of SCREENS) {
     element(`screen-${name}`).classList.toggle("shown", name === screen);
   }

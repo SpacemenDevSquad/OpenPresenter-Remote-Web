@@ -211,7 +211,7 @@ export class Flow {
     this.signedIn = true;
     showText("home-problem", "");
     // Arriving starts on Slides; signing in again after a drop stays put.
-    if (shownScreen() !== "controller") this.pages.showSlides();
+    if (shownScreen() !== "controller") this.pages.showClicker();
     show("controller");
   }
 

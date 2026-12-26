@@ -74,6 +74,13 @@ body {
   max-width: 32rem;
 }
 
+/* The navbar stays at the top, over tinted glass. */
+.top-bar {
+  background: var(--op-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
 /* The navbar's name and status share the room left by the logo: a long
    name is cut with "…". Bootstrap has no min-width utility. */
 .shrinks {
