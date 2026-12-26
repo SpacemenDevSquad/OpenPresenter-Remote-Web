@@ -31,7 +31,7 @@ The live slide is drawn by OpenPresenter's own renderer, built as WebAssembly by
 
 It is a web app: in Safari, **Share → Add to Home Screen** (in Chrome, **Add to Home screen**) puts the OpenPresenter logo on the home screen, and it opens full screen.
 
-It works in Chrome 96, Firefox 90 and Safari 15 or newer; an older browser is told it is too old.
+It works in Chrome 96, Firefox 105 and Safari 16.4 or newer; an older browser is told it is too old.
 
 Tap **Controller** to pair: check that the code matches the one under **Settings → Connections → Remote Controller** in OpenPresenter, type the password if asked, and tap Pair. The device remembers the pairing and signs in again whenever Controller is tapped; the logo goes back home and stops being a Controller. The device's name is in the navbar, with a pencil to change it.
 
@@ -88,6 +88,7 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`ts/slides/renderer.ts`](ts/slides/renderer.ts) | Starts the slide worker and asks it, by the pieces' names, to keep playlists, read them and draw slides, off the page's own thread. A worker whose renderer fails is stopped, and the next start makes a new one. |
 | [`ts/slides/worker.ts`](ts/slides/worker.ts) | The slide worker (`build/js/slide-worker.js`): loads OpenPresenter's slide renderer (`build/renderer/`), if the browser can run it, and draws with it. |
 | [`ts/slides/turns.ts`](ts/slides/turns.ts) | The slide worker's requests, one at a time and in order, each answered even if it fails. |
+| [`ts/slides/decoding.ts`](ts/slides/decoding.ts) | In the slide worker: photos decoded by the browser, shrunk to the size slides are drawn at. |
 | [`ts/slides/arriving.ts`](ts/slides/arriving.ts) | In the slide worker: pieces arriving from the connection worker, kept on the device and read back by name. |
 | [`ts/slides/worker_messages.ts`](ts/slides/worker_messages.ts) | What the page and the slide worker send each other. |
 | [`ts/slides/showing.ts`](ts/slides/showing.ts) | What the slide area shows: the live slide, a blank, or a message asking for a save. |
@@ -115,7 +116,7 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`.github/pull_request_template.md`](.github/pull_request_template.md) | What every pull request says: what and why, how it was tested, size, and a checklist. |
 | [`package.json`](package.json) | The remote's version (which a release tag must match), the npm scripts, and the versions of esbuild, TypeScript, Bootstrap, Inter and the noble libraries. |
 | [`tsconfig.json`](tsconfig.json) | TypeScript's settings for the type check of `ts/` and `tests/` (esbuild does the compiling). |
-| [`tests/`](tests/) | Unit tests, in the same folders as `ts/`: the inbox's order and pacing, reading pieces, the names pieces are kept under, the slide worker's turns, the playlist and live messages, what the slide area shows, the slides drawn ahead, the download bar's details, hex, the sealed channel, timer text, the controls' messages and device names. `tests/node.d.ts` types the bit of Node's test runner they use. |
+| [`tests/`](tests/) | Unit tests, in the same folders as `ts/`: the inbox's order and pacing, reading pieces, the names pieces are kept under, the slide worker's turns, the size photos are shrunk to, the playlist and live messages, what the slide area shows, the slides drawn ahead, the download bar's details, hex, the sealed channel, timer text, the controls' messages and device names. `tests/node.d.ts` types the bit of Node's test runner they use. |
 | [`CLAUDE.md`](CLAUDE.md) | The rules for working on this project. |
 
 ## License

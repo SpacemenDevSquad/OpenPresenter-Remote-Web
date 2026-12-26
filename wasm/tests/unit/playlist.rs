@@ -132,3 +132,54 @@ fn a_playlist_it_cannot_read_keeps_the_last_one() {
     assert!(!view.set_playlist(b"\xff\xff\xff", None));
     assert_eq!(view.slide_count(), 2);
 }
+
+#[test]
+fn photos_go_to_the_browser_to_decode_and_drawings_stay() {
+    let webp = StoredImage {
+        id: ImageId::of(b"photo"),
+        kind: ImageKind::WebP,
+        width: 1,
+        height: 1,
+        bytes: b"photo".to_vec(),
+    };
+    let encoded = postcard::to_allocvec(&webp).expect("encodes");
+    assert_eq!(
+        super::browser_file(&encoded),
+        Some(("image/webp", b"photo".to_vec()))
+    );
+    let svg = StoredImage {
+        kind: ImageKind::Svg,
+        ..webp
+    };
+    assert_eq!(
+        super::browser_file(&postcard::to_allocvec(&svg).expect("encodes")),
+        None
+    );
+    assert_eq!(super::browser_file(b"not a picture"), None);
+}
+
+#[test]
+fn a_picture_the_browser_decoded_is_drawn_until_let_go() {
+    let id = ImageId::of(b"photo");
+    let presentation = Presentation {
+        items: vec![Item::deck(
+            "Photo",
+            SIZE,
+            vec![Slide {
+                elements: vec![Element::Image(ImageBox::filling(SIZE, id.clone()))],
+                ..Slide::default()
+            }],
+        )],
+    };
+    let mut view = PlaylistView::new();
+    assert!(view.set_playlist(&playlist_bytes(&presentation), None));
+    let name = format!("image/{}", id.as_str());
+    let white = [255u8; 4].repeat(4);
+    assert!(view.give_picture(&name, 2, 2, white.clone()));
+    assert!(!view.give_picture("font/1", 2, 2, white), "not a picture");
+    assert!(ink(&view.render(0, 64, 36).expect("a slide")) > 0);
+    view.keep_pictures(std::slice::from_ref(&name));
+    assert!(ink(&view.render(0, 64, 36).expect("a slide")) > 0, "kept");
+    view.keep_pictures(&[]);
+    assert_eq!(ink(&view.render(0, 64, 36).expect("a slide")), 0, "let go");
+}

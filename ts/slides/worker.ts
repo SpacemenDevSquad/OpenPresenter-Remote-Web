@@ -8,6 +8,7 @@
 // need Firefox 114.
 
 import { ArrivingPieces } from "./arriving";
+import { decodeInBrowser } from "./decoding";
 import { Turns } from "./turns";
 import type { Answer, Broken, DrawnSlide, Posted, Stored, WorkerAnswers } from "./worker_messages";
 
@@ -15,6 +16,7 @@ import type { Answer, Broken, DrawnSlide, Posted, Stored, WorkerAnswers } from "
 interface WebRenderer {
   add_font(bytes: Uint8Array): void;
   add_picture(name: string, bytes: Uint8Array): boolean;
+  give_picture(name: string, width: number, height: number, rgba: Uint8Array): boolean;
   set_playlist(bytes: Uint8Array, ccliLicense: number | undefined): boolean;
   slide_count(): number;
   slide_size(index: number): Uint32Array;
@@ -23,10 +25,18 @@ interface WebRenderer {
   render(index: number, width: number, height: number): Uint8Array<ArrayBuffer> | undefined;
 }
 
+/** A picture as a file for the browser to decode; freed once read. */
+interface PictureFile {
+  readonly mime: string;
+  readonly bytes: Uint8Array;
+  free(): void;
+}
+
 /** The renderer as wasm-bindgen's no-modules output defines it. */
 interface Bindgen {
   (options: { module_or_path: ArrayBuffer }): Promise<unknown>;
   data_fingerprint(): string;
+  picture_file(bytes: Uint8Array): PictureFile | undefined;
   WebRenderer: new () => WebRenderer;
 }
 
@@ -52,6 +62,23 @@ async function start(port: MessagePort): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/** Adds picture `name`, decoded by the browser to fit within `largest`
+ * pixels; the renderer decodes what the browser can't, such as drawings. */
+async function addPicture(name: string, largest: number): Promise<boolean> {
+  const bytes = await pieces.get(name);
+  if (!bytes || !renderer) return false;
+  const file = wasm_bindgen.picture_file(bytes);
+  if (file) {
+    const { mime, bytes: fileBytes } = file;
+    file.free();
+    const decoded = await decodeInBrowser(mime, fileBytes, largest);
+    if (decoded && renderer?.give_picture(name, decoded.width, decoded.height, decoded.rgba)) {
+      return true;
+    }
+  }
+  return renderer?.add_picture(name, bytes) ?? false;
 }
 
 function render(slide: number, width: number): DrawnSlide | null {
@@ -88,10 +115,8 @@ async function answer(request: Posted): Promise<WorkerAnswers[keyof WorkerAnswer
       renderer.add_font(bytes);
       return true;
     }
-    case "addPicture": {
-      const bytes = await pieces.get(request.name);
-      return (bytes && renderer?.add_picture(request.name, bytes)) ?? false;
-    }
+    case "addPicture":
+      return addPicture(request.name, request.largest);
     case "piecesOf":
       return renderer?.pieces_of(request.slide) ?? [];
     case "keepPictures":

@@ -134,10 +134,10 @@ export class SlideRenderer {
     return this.ask({ call: "addFont", name });
   }
 
-  /** Adds the picture kept as `name`; false if it isn't kept or can't be
-   * read. */
-  addPicture(name: string): Promise<boolean> {
-    return this.ask({ call: "addPicture", name });
+  /** Adds the picture kept as `name`, shrunk to fit within `largest`
+   * pixels; false if it isn't kept or can't be read. */
+  addPicture(name: string, largest: number): Promise<boolean> {
+    return this.ask({ call: "addPicture", name, largest });
   }
 
   /** The pictures and posters slide `slide` shows. */

@@ -14,7 +14,8 @@ export type WorkerRequest =
   | { call: "kept" }
   | { call: "setPlaylist"; name: string; ccliLicense: number | undefined }
   | { call: "addFont"; name: string }
-  | { call: "addPicture"; name: string }
+  /** Adds picture `name`, shrunk to fit within `largest` pixels. */
+  | { call: "addPicture"; name: string; largest: number }
   | { call: "piecesOf"; slide: number }
   | { call: "keepPictures"; names: string[] }
   | { call: "render"; slide: number; width: number };

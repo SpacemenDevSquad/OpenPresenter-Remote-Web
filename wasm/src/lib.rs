@@ -16,7 +16,7 @@ use wasm_bindgen::prelude::wasm_bindgen;
 
 mod playlist;
 
-pub use playlist::PlaylistView;
+pub use playlist::{PlaylistView, browser_file};
 
 /// The data fingerprint this renderer was built with
 /// ([`model::DATA_FINGERPRINT`]): it reads only playlists sent with the
@@ -24,6 +24,39 @@ pub use playlist::PlaylistView;
 #[wasm_bindgen]
 pub fn data_fingerprint() -> String {
     model::DATA_FINGERPRINT.to_string()
+}
+
+/// A picture as a file for the browser to decode, much faster than this
+/// renderer can (see [`browser_file`]).
+#[wasm_bindgen]
+pub struct PictureFile {
+    mime: String,
+    bytes: Vec<u8>,
+}
+
+#[wasm_bindgen]
+impl PictureFile {
+    /// Its type, such as `image/webp`.
+    #[wasm_bindgen(getter)]
+    pub fn mime(&self) -> String {
+        self.mime.clone()
+    }
+
+    /// The file's bytes.
+    #[wasm_bindgen(getter)]
+    pub fn bytes(&self) -> Vec<u8> {
+        self.bytes.clone()
+    }
+}
+
+/// The picture or poster in `bytes` as a file the browser decodes itself;
+/// `undefined` for a drawing, which this renderer draws.
+#[wasm_bindgen]
+pub fn picture_file(bytes: &[u8]) -> Option<PictureFile> {
+    browser_file(bytes).map(|(mime, bytes)| PictureFile {
+        mime: mime.to_string(),
+        bytes,
+    })
 }
 
 /// A playlist's slides, drawn for JavaScript (see [`PlaylistView`]).
@@ -47,6 +80,12 @@ impl WebRenderer {
     /// Adds the picture or poster named `name`. False if it can't be read.
     pub fn add_picture(&mut self, name: &str, bytes: &[u8]) -> bool {
         self.0.add_picture(name, bytes)
+    }
+
+    /// Adds the picture or poster named `name` decoded by the browser, as
+    /// RGBA. False if it can't be used.
+    pub fn give_picture(&mut self, name: &str, width: u32, height: u32, rgba: Vec<u8>) -> bool {
+        self.0.give_picture(name, width, height, rgba)
     }
 
     /// The names of the pictures and posters slide `index` shows.

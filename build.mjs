@@ -33,10 +33,12 @@ import path from "node:path";
 const OUT = "build";
 /** The oldest browser of each kind the remote works in: the build's
  * target, and what OpenPresenter shows under Web Remote (from
- * version.json). The slide renderer's WebAssembly needs Chrome 96 and
- * Safari 15 (iOS 15, which every iPhone from 2015 on runs). Raise these
+ * version.json). The slide renderer's WebAssembly needs Chrome 96, and
+ * decoding pictures in the slide worker (OffscreenCanvas) needs Firefox
+ * 105 and Safari 16.4 (iOS 16.4, from March 2023, on every iPhone from
+ * 2017 on). Raise these
  * when a dependency needs newer browsers. */
-const BROWSERS = { chrome: "96", firefox: "90", safari: "15" };
+const BROWSERS = { chrome: "96", firefox: "105", safari: "16.4" };
 const PORT = 8000;
 const { version } = JSON.parse(await readFile("package.json", "utf8"));
 

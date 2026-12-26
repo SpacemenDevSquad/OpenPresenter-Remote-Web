@@ -3,7 +3,7 @@
 //! in (ADR-0010), videos as their posters, cameras and displays as gray
 //! boxes.
 
-use model::{ImageId, MediaId, Presentation, SlideSize, StoredImage};
+use model::{ImageId, ImageKind, MediaId, Presentation, SlideSize, StoredImage};
 use slide_render::{ImageSource, SlideRenderer};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -59,6 +59,20 @@ impl PlaylistView {
         true
     }
 
+    /// Adds the picture or poster named `name` already decoded by the
+    /// browser: `width` × `height` RGBA pixels, not premultiplied. It is
+    /// drawn instead of one added with [`PlaylistView::add_picture`].
+    /// False for another name, or pixels that don't make that size.
+    pub fn give_picture(&mut self, name: &str, width: u32, height: u32, rgba: Vec<u8>) -> bool {
+        if let Some(id) = name.strip_prefix("image/").and_then(ImageId::from_hex) {
+            self.renderer.give_picture(id, width, height, rgba)
+        } else if let Some(media) = name.strip_prefix("poster/").and_then(MediaId::from_hex) {
+            self.renderer.give_poster(media, width, height, rgba)
+        } else {
+            false
+        }
+    }
+
     /// The names of the pictures and posters slide `index` shows, to add
     /// before drawing it.
     pub fn pieces_of(&self, index: usize) -> Vec<String> {
@@ -83,6 +97,15 @@ impl PlaylistView {
             .retain(|name, _| names.contains(name));
         self.renderer
             .set_image_source(Box::new(SharedPictures(self.pictures.clone())));
+        let pictures: Vec<ImageId> = names
+            .iter()
+            .filter_map(|name| name.strip_prefix("image/").and_then(ImageId::from_hex))
+            .collect();
+        let posters: Vec<MediaId> = names
+            .iter()
+            .filter_map(|name| name.strip_prefix("poster/").and_then(MediaId::from_hex))
+            .collect();
+        self.renderer.keep_given_pictures(&pictures, &posters);
     }
 
     /// Shows the playlist in `bytes`, a `postcard` [`Presentation`], with
@@ -156,6 +179,19 @@ fn unpremultiply(rgba: &mut [u8]) {
 }
 
 /// The renderer's view of the pictures.
+/// A picture or poster, a `postcard` [`StoredImage`], as a file a browser
+/// decodes itself: its type and bytes. `None` for a drawing (SVG, which a
+/// worker can't draw) or what can't be read.
+pub fn browser_file(bytes: &[u8]) -> Option<(&'static str, Vec<u8>)> {
+    let stored = postcard::from_bytes::<StoredImage>(bytes).ok()?;
+    let mime = match stored.kind {
+        ImageKind::WebP => "image/webp",
+        ImageKind::Gif => "image/gif",
+        ImageKind::Svg => return None,
+    };
+    Some((mime, stored.bytes))
+}
+
 struct SharedPictures(Pictures);
 
 impl SharedPictures {

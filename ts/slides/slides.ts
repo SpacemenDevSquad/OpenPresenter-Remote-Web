@@ -49,6 +49,8 @@ export class SlideView {
   /** Counts changes to the playlist or its fonts, so a drawing started
    * before one isn't kept. */
   private drawnChanges = 0;
+  /** The width pictures were added for: another adds them again. */
+  private picturesWidth = 0;
   /** Pictures the renderer has now. */
   private readonly picturesAdded = new Set<string>();
   /** Pieces asked for that haven't come. */
@@ -231,6 +233,10 @@ export class SlideView {
     const renderer = this.renderer;
     if (!renderer || [...this.waiting].some((name) => name.startsWith("font/"))) return;
     const width = this.drawingWidth();
+    if (width !== this.picturesWidth) {
+      this.picturesWidth = width;
+      this.picturesAdded.clear();
+    }
     const ready = this.drawn.get(shown.slide, width);
     if (ready) this.paint(ready);
     const nearby = nearbySlides(shown.slide, this.slideCount ?? 0);
@@ -250,7 +256,7 @@ export class SlideView {
       // A tap or a resize since: what shows now is drawn first.
       if (this.drawAgain) return;
       if (this.drawn.get(slide, width)) continue;
-      const complete = await this.addPictures(renderer, picturesOf.get(slide) ?? []);
+      const complete = await this.addPictures(renderer, picturesOf.get(slide) ?? [], width);
       const drawing = await renderer.render(slide, width);
       if (!drawing) continue;
       // A slide still missing a picture is drawn again once it comes.
@@ -259,13 +265,18 @@ export class SlideView {
     }
   }
 
-  /** Gives the renderer the pictures `names` it lacks. Returns whether it
-   * has all those that are coming. */
-  private async addPictures(renderer: SlideRenderer, names: string[]): Promise<boolean> {
+  /** Gives the renderer the pictures `names` it lacks, shrunk for slides
+   * `width` pixels wide. Returns whether it has all those that are
+   * coming. */
+  private async addPictures(
+    renderer: SlideRenderer,
+    names: string[],
+    width: number,
+  ): Promise<boolean> {
     let complete = true;
     for (const name of names) {
       if (this.picturesAdded.has(name)) continue;
-      if (await renderer.addPicture(name)) this.picturesAdded.add(name);
+      if (await renderer.addPicture(name, width)) this.picturesAdded.add(name);
       else if (this.waiting.has(name)) complete = false;
     }
     return complete;
