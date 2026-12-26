@@ -6,6 +6,8 @@ import type { PieceInfo } from "./store";
 /** The open playlist, as offered. */
 export interface Offer {
   id: string;
+  /** Its file's name, shown while its pieces download. */
+  name: string;
   /** The data fingerprint it was encoded with: slides are drawn only by a
    * renderer with the same. */
   fingerprint: string;
@@ -43,6 +45,7 @@ export function readOffer(message: Record<string, unknown>): Offered | undefined
   const ownSize = size(fields?.size);
   if (
     typeof fields?.id !== "string" ||
+    typeof fields.name !== "string" ||
     typeof fields.fingerprint !== "string" ||
     ownSize === null ||
     !Array.isArray(fields.items)
@@ -58,6 +61,7 @@ export function readOffer(message: Record<string, unknown>): Offered | undefined
   }
   return {
     id: fields.id,
+    name: fields.name,
     fingerprint: fields.fingerprint,
     ccliLicense: size(fields.ccli_license) ?? undefined,
     pieces,

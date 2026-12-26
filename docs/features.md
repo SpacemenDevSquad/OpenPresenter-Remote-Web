@@ -41,6 +41,7 @@
 | ✅ | Kept up to date with little traffic: only what changed is sent, each prop picture once, and running timers count down on the device |
 | ✅ | The live slide above Previous and Next, drawn on the device by OpenPresenter's own renderer (WebAssembly): videos as their posters, cameras and displays as gray boxes |
 | ✅ | The playlist fetched ahead and kept on the device (IndexedDB), so the service sends only the live slide's number; 500 MB a playlist, 900 MB kept |
+| ✅ | A bar under the live slide while the playlist downloads, as OpenPresenter's own: its name and the megabytes downloaded on hover or tap |
 | ✅ | "Going to the next slide" / "Going back a slide" until OpenPresenter confirms, kept through a dropped connection and asked again |
 | ✅ | Slides drawn on a worker thread, so a large slide never holds up a tap |
 | ✅ | Edits reach the remote when the playlist is saved, fetching only what changed; a playlist never saved, or a live slide added since the save, asks for it to be saved |

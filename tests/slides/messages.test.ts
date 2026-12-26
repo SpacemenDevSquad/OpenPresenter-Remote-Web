@@ -6,6 +6,7 @@ const saved = {
   type: "playlist",
   playlist: {
     id: "abc",
+    name: "Sunday.opp",
     fingerprint: "f1",
     size: 120,
     ccli_license: 42,
@@ -20,6 +21,7 @@ const saved = {
 test("a saved playlist is offered with its own data first and bad pieces left out", () => {
   assert.deepEqual(readOffer(saved), {
     id: "abc",
+    name: "Sunday.opp",
     fingerprint: "f1",
     ccliLicense: 42,
     pieces: [

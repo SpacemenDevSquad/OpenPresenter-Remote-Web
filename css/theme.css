@@ -213,6 +213,48 @@ body {
     linear-gradient(to bottom right, transparent calc(50% - 1px), #495057 50%, transparent calc(50% + 1px));
 }
 
+/* The playlist downloading: a thin bar like OpenPresenter's, its details
+   over it on hover, or on a tap where nothing hovers. The padding makes it
+   easy to point at. */
+.slide-progress {
+  position: relative;
+  padding: 0.375rem 0;
+  outline: none;
+}
+
+.slide-progress-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--op-hover);
+  overflow: hidden;
+}
+
+.slide-progress-fill {
+  width: 0;
+  height: 100%;
+  border-radius: 3px;
+  background-image: var(--op-main);
+}
+
+.slide-progress-details {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--op-glass-edge);
+  border-radius: 0.375rem;
+  background: var(--op-surface);
+  white-space: pre;
+  visibility: hidden;
+}
+
+.slide-progress:hover .slide-progress-details,
+.slide-progress:focus .slide-progress-details {
+  visibility: visible;
+}
+
 /* A prop is drawn over black, as in OpenPresenter. */
 .prop-picture {
   background: #000;

@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import type { Offer } from "../../ts/slides/messages";
 import { SAVE_TEXT, shownFor } from "../../ts/slides/showing";
 
-const offer: Offer = { id: "abc", fingerprint: "f", ccliLicense: undefined, pieces: [] };
+const offer: Offer = {
+  id: "abc",
+  name: "Sunday.opp",
+  fingerprint: "f",
+  ccliLicense: undefined,
+  pieces: [],
+};
 
 test("nothing open, or never saved, is said in words", () => {
   const live = { playlist: null, slide: null };

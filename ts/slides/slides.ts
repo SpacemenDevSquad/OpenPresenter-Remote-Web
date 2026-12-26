@@ -7,6 +7,7 @@
 import { element, showText } from "../screens/screens";
 import { playlistPieceName, readLive, readOffer, type LiveSlide, type Offered } from "./messages";
 import { SlideMoves } from "./moves";
+import { DownloadProgress } from "./progress";
 import { SlideRenderer } from "./renderer";
 import { shownFor } from "./showing";
 import { PieceStore, type Refusal } from "./store";
@@ -31,6 +32,7 @@ function isPicture(name: string): boolean {
 export class SlideView {
   readonly moves: SlideMoves;
   private readonly store = PieceStore.open();
+  private readonly progress = new DownloadProgress();
   private renderer: SlideRenderer | null = null;
   private offered: Offered = "nothing";
   private live: LiveSlide = { playlist: null, slide: null };
@@ -57,6 +59,7 @@ export class SlideView {
   reconnected(): void {
     this.moves.reconnected();
     this.waiting.clear();
+    this.progress.stop();
   }
 
   /** Takes `message` if it is about the playlist or the live slide. */
@@ -74,7 +77,10 @@ export class SlideView {
       return true;
     }
     if (message.type === "missing") {
-      if (typeof message.name === "string") this.waiting.delete(message.name);
+      if (typeof message.name === "string") {
+        this.waiting.delete(message.name);
+        this.progress.done(message.name);
+      }
       return true;
     }
     return false;
@@ -86,6 +92,7 @@ export class SlideView {
     if (typeof offered === "string") return;
     const kept = name === "playlist" ? playlistPieceName(offered.id) : name;
     this.waiting.delete(name);
+    this.progress.done(name);
     if (isPicture(kept)) this.arrived.set(kept, bytes);
     void this.store.then((store) => store.put(kept, bytes)).catch(() => undefined);
     void this.use(kept, bytes).then(() => this.requestDraw());
@@ -96,6 +103,7 @@ export class SlideView {
     this.offered = offered;
     this.slideCount = null;
     this.waiting.clear();
+    this.progress.stop();
     this.arrived.clear();
     if (typeof offered === "string") return this.requestDraw();
     const renderer = await SlideRenderer.start();
@@ -118,11 +126,15 @@ export class SlideView {
       if (bytes) await this.use(piece.name, bytes);
     }
     // Only what isn't kept is fetched: a saved edit sends only what changed.
-    const missing = offered.pieces
-      .map((piece) => piece.name)
-      .filter((name) => !kept.has(name))
-      .map((name) => (name === playlistPieceName(offered.id) ? "playlist" : name));
+    const missingPieces = offered.pieces
+      .filter((piece) => !kept.has(piece.name))
+      .map((piece) => ({
+        ...piece,
+        name: piece.name === playlistPieceName(offered.id) ? "playlist" : piece.name,
+      }));
+    const missing = missingPieces.map((piece) => piece.name);
     for (const name of missing) this.waiting.add(name);
+    this.progress.start(offered.name, missingPieces);
     for (let start = 0; start < missing.length; start += NAMES_PER_FETCH) {
       this.send({ type: "fetch", names: missing.slice(start, start + NAMES_PER_FETCH) });
     }
