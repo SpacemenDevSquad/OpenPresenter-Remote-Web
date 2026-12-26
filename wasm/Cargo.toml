@@ -1,0 +1,55 @@
+# OpenPresenter's slide renderer as WebAssembly: the slide worker draws
+# slides with it. It uses OpenPresenter's own `model` and `slide-render`
+# from the OpenPresenter checkout beside this repository.
+[package]
+name = "web-renderer"
+description = "OpenPresenter's slide renderer for browsers, as WebAssembly: the web remote draws slides with it."
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "GPL-3.0-or-later"
+authors = ["OpenPresenter contributors"]
+repository = "https://github.com/SpacemenDevSquad/OpenPresenter-Remote-Web"
+publish = false
+
+# A project of its own, not part of OpenPresenter's workspace.
+[workspace]
+
+[lib]
+# cdylib for the browser; rlib for the tests.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+model = { path = "../../OpenPresenter/crates/model" }
+slide-render = { path = "../../OpenPresenter/crates/slide-render" }
+# Reads the playlist as OpenPresenter encodes it.
+postcard = { version = "1", default-features = false, features = ["use-std"] }
+# Calls between JavaScript and the renderer. Exact: the wasm-bindgen tool
+# that scripts/build-renderer.mjs installs must be this same version.
+wasm-bindgen = { version = "=0.2.130", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+# Makes a WebP picture for a test.
+image = { version = "0.25", default-features = false, features = ["webp"] }
+
+# Built for speed: a photo slide draws about four times faster than built for
+# size ("z"), for about a quarter more download.
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+# wasm-bindgen reads which WebAssembly features are used from a section
+# stripping removes; it drops the names itself (--remove-name-section).
+strip = false
+
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+undocumented_unsafe_blocks = "warn"

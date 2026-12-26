@@ -5,14 +5,20 @@
 //   build/manifest.json         from html/: the home-screen app's details
 //   build/images/…              from html/: the logo and icons
 //   build/js/main-<hash>.js     ts/main.ts and what it imports, minified
+//   build/js/slide-worker.js    the slide worker (ts/slides/worker.ts),
+//                               loaded with the version in its address
+//   build/js/connection-worker.js  the connection worker
+//                               (ts/remote/worker.ts), the same way
 //   build/css/main-<hash>.css   Bootstrap, Inter and css/, minified
 //   build/fonts/…               Inter's font files, and its license
-//   build/version.json          package.json's version
+//   build/renderer/…            OpenPresenter's slide renderer, if built
+//                               (npm run renderer)
+//   build/version.json          package.json's version, and the oldest
+//                               browsers it works in (BROWSERS)
 //
 // The script and stylesheet carry a hash of their contents in their names,
 // so a page reloaded after an update never gets the old ones from the
-// browser's cache. The page compares version.json with the version built
-// into it to notice an update (ts/connection/).
+// browser's cache.
 //
 // `node build.mjs`          builds once.
 // `node build.mjs --serve`  builds, then rebuilds on every change and
@@ -21,10 +27,18 @@
 
 import * as esbuild from "esbuild";
 import { cp, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { watch } from "node:fs";
+import { existsSync, watch } from "node:fs";
 import path from "node:path";
 
 const OUT = "build";
+/** The oldest browser of each kind the remote works in: the build's
+ * target, and what OpenPresenter shows under Web Remote (from
+ * version.json). The slide renderer's WebAssembly needs Chrome 96, and
+ * decoding pictures in the slide worker (OffscreenCanvas) needs Firefox
+ * 105 and Safari 16.4 (iOS 16.4, from March 2023, on every iPhone from
+ * 2017 on). Raise these
+ * when a dependency needs newer browsers. */
+const BROWSERS = { chrome: "96", firefox: "105", safari: "16.4" };
 const PORT = 8000;
 const { version } = JSON.parse(await readFile("package.json", "utf8"));
 
@@ -57,7 +71,18 @@ const finishing = {
         built.set(hashed.replace(/-[A-Z0-9]+\.(js|css)$/, ".$1"), hashed);
       }
       await copyPages();
-      await writeFile(path.join(OUT, "version.json"), JSON.stringify({ version }));
+      await writeFile(
+        path.join(OUT, "version.json"),
+        JSON.stringify({ version, browsers: BROWSERS }),
+      );
+      // The slide renderer, built from OpenPresenter (npm run renderer).
+      // Without it the remote works but shows no slides; a release needs
+      // it.
+      if (existsSync("renderer")) {
+        await cp("renderer", path.join(OUT, "renderer"), { recursive: true });
+      } else if (process.env.REQUIRE_RENDERER) {
+        throw new Error("No renderer/: run npm run renderer first.");
+      }
       // Inter's license must travel with its font files.
       await cp(
         "node_modules/@fontsource-variable/inter/LICENSE",
@@ -65,6 +90,24 @@ const finishing = {
       );
     });
   },
+};
+
+const target = ["es2020", ...Object.entries(BROWSERS).map(([name, oldest]) => name + oldest)];
+
+/** The slide and connection workers: plain scripts of their own, named
+ * without a hash so the page can find them (it adds the version instead). */
+/** @type {esbuild.BuildOptions} */
+const workerOptions = {
+  entryPoints: {
+    "slide-worker": "ts/slides/worker.ts",
+    "connection-worker": "ts/remote/worker.ts",
+  },
+  outdir: path.join(OUT, "js"),
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target,
+  logLevel: "info",
 };
 
 /** @type {esbuild.BuildOptions} */
@@ -78,8 +121,7 @@ const options = {
   metafile: true,
   // A plain script, so build/index.html also opens straight from the disk.
   format: "iife",
-  // Phones and tablets from about 2020 on, which churches still use.
-  target: ["es2020", "safari14", "chrome90", "firefox90"],
+  target,
   loader: { ".woff2": "file" },
   define: { REMOTE_VERSION: JSON.stringify(version) },
   plugins: [finishing],
@@ -93,6 +135,7 @@ if (argument === "--clean") {
   await rm(OUT, { recursive: true, force: true });
   const context = await esbuild.context(options);
   await context.watch();
+  await (await esbuild.context(workerOptions)).watch();
   watch("html", { recursive: true }, () => {
     copyPages().catch((error) => console.error(error));
   });
@@ -101,6 +144,7 @@ if (argument === "--clean") {
 } else if (argument === undefined) {
   await rm(OUT, { recursive: true, force: true });
   await esbuild.build(options);
+  await esbuild.build(workerOptions);
 } else {
   console.error(`Unknown option ${argument}. Use --serve, --clean or nothing.`);
   process.exit(1);

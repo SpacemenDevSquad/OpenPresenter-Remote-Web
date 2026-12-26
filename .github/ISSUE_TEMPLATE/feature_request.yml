@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest an idea for the web remote.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! Please check [`docs/features.md`](https://github.com/SpacemenDevSquad/OpenPresenter-Remote-Web/blob/main/docs/features.md) first; it may already be planned.
+        Ideas for OpenPresenter itself go to [OpenPresenter](https://github.com/SpacemenDevSquad/OpenPresenter/issues/new/choose).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the situation (e.g. "From the back of the room I need to…").
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: How do you handle this today?
+      description: Workarounds, or how ProPresenter's remotes or other apps do it.

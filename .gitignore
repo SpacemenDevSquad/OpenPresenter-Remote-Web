@@ -5,6 +5,12 @@ node_modules/
 build/
 *.zip
 
+# The slide renderer, what Cargo builds it in, and the tool that finishes
+# it: `npm run renderer`.
+renderer/
+wasm/target/
+.tools/
+
 # Logs
 npm-debug.log*
 *.log

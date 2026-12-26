@@ -4,18 +4,16 @@
 
 [data-bs-theme="dark"] {
   --bs-body-font-family: "Inter Variable", system-ui, sans-serif;
-  --bs-body-bg: #0a0a1e;
+  --bs-body-bg: var(--op-window);
   --bs-body-color: #f2f2f7;
   --bs-emphasis-color: #ffffff;
-  --bs-secondary-color: #a0a7b8;
-  --bs-tertiary-bg: #12132b;
+  --bs-secondary-color: var(--op-muted);
+  --bs-tertiary-bg: var(--op-surface);
   --bs-border-color: rgb(255 255 255 / 10%);
-  --bs-primary: #3b6bff;
-  --bs-primary-rgb: 59, 107, 255;
-  --bs-link-color: #8fb0ff;
-  --bs-link-color-rgb: 143, 176, 255;
-  --bs-link-hover-color: #b5ccff;
-  --bs-link-hover-color-rgb: 181, 204, 255;
+  --bs-primary: var(--op-accent);
+  --bs-primary-rgb: var(--op-accent-rgb);
+  --bs-link-color: var(--op-link);
+  --bs-link-hover-color: var(--op-link-hover);
   --bs-danger: #e5484d;
   --bs-danger-rgb: 229, 72, 77;
   --bs-success: #22c55e;
@@ -24,32 +22,43 @@
   --bs-warning-rgb: 224, 161, 0;
   --bs-border-radius: 8px;
   --bs-border-radius-lg: 12px;
+  /* How long OpenPresenter's buttons take to change (Theme.fade). */
+  --op-fade: 350ms;
 }
 
-/* The haze behind everything. */
+/* The haze behind everything (plain gray in the Dark theme). */
 body {
   min-height: 100vh;
-  background: linear-gradient(135deg, #0a1230 0%, #080a1c 28%, #0b0820 50%, #1a0b40 76%, #34127a 100%) fixed;
+  background: var(--op-backdrop) fixed;
+  /* Taps in quick succession are taps, never a zoom. Pinching still
+     zooms. */
+  touch-action: manipulation;
 }
 
 /* Panels: tinted glass. */
 .card {
-  --bs-card-bg: rgb(30 34 70 / 48%);
-  --bs-card-border-color: rgb(143 176 236 / 22%);
+  --bs-card-bg: var(--op-glass);
+  --bs-card-border-color: var(--op-glass-edge);
 }
 
-/* The main button: blue to violet, as in OpenPresenter. */
+/* The main button: the theme's two colors, as in OpenPresenter. */
 .btn-primary {
   --bs-btn-border-width: 0;
-  background-image: linear-gradient(90deg, #3b6bff 0%, #8b5cf6 100%);
+  background-image: var(--op-main);
 }
 
 .btn-primary:hover {
-  background-image: linear-gradient(90deg, #5480ff 0%, #9d74f8 100%);
+  background-image: var(--op-main-hover);
 }
 
 .btn-primary:active {
-  background-image: linear-gradient(90deg, #2f59db 0%, #7448d8 100%);
+  background-image: var(--op-main-pressed);
+}
+
+.nav-pills {
+  --bs-nav-pills-link-active-bg: var(--op-accent);
+  --bs-nav-link-color: var(--op-link);
+  --bs-nav-link-hover-color: var(--op-link-hover);
 }
 
 /* The dot beside the connection's state, as in OpenPresenter's top bar:
@@ -57,4 +66,226 @@ body {
 .connection-dot {
   width: 9px;
   height: 9px;
+}
+
+/* The screens before the Controller (waiting, Connect as, pairing): on
+   the left, under the logo, and comfortable on a phone without being
+   stretched on a desktop. Bootstrap has no width this narrow. */
+.screens > section:not(#screen-controller) {
+  max-width: 32rem;
+}
+
+/* The navbar stays at the top, over tinted glass. */
+.top-bar {
+  background: var(--op-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* The navbar's name and status share the room left by the logo: a long
+   name is cut with "…". Bootstrap has no min-width utility. */
+.shrinks {
+  min-width: 0;
+}
+
+.device-name {
+  max-width: 12rem;
+}
+
+.device-name-field {
+  width: 10rem;
+}
+
+/* The screens sit on top of each other and cross-fade, as OpenPresenter's
+   buttons fade. A hidden one can't be focused or tapped. */
+.screens {
+  display: grid;
+}
+
+.screens > section {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--op-fade) ease-out, visibility 0s linear var(--op-fade);
+}
+
+.screens > section.shown {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--op-fade) ease-out, visibility 0s;
+}
+
+/* The home screen's square cards: one per way to connect. */
+.choice {
+  color: var(--bs-body-color);
+  transition: background-color var(--op-fade) ease-out, border-color var(--op-fade) ease-out;
+}
+
+.choice:hover,
+.choice:focus-visible {
+  --bs-card-bg: var(--op-hover);
+  --bs-card-border-color: var(--op-hover-edge);
+}
+
+/* Cards fade in from below each time the home screen is shown. */
+.rise {
+  animation: rise var(--op-fade) ease-out both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Asked for less motion: fades only. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes rise {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* Lit while on screen or running, in OpenPresenter's highlight. */
+.choice.lit {
+  --bs-card-bg: var(--op-highlight);
+  --bs-card-border-color: var(--op-highlight-edge);
+}
+
+.choice:disabled {
+  opacity: 1;
+}
+
+/* Previous and Next: the same size, big enough to hit without looking.
+   A press flashes the highlight, which fades as OpenPresenter's buttons
+   do. */
+.slide-button {
+  flex: 1 1 0;
+  min-height: 4.5rem;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--op-fade) ease-out, border-color var(--op-fade) ease-out;
+}
+
+.slide-button.flash,
+.slide-button:active {
+  --bs-btn-active-bg: var(--op-highlight);
+  --bs-btn-active-border-color: var(--op-highlight-edge);
+  background-color: var(--op-highlight);
+  border-color: var(--op-highlight-edge);
+  color: #fff;
+  transition: none;
+}
+
+/* A touch screen keeps :hover after a tap: only the flash should show. */
+@media (hover: none) {
+  .slide-button:hover:not(:active, .flash) {
+    background-color: transparent;
+    color: var(--bs-btn-color);
+  }
+}
+
+.slide-button:disabled {
+  opacity: 0.35;
+}
+
+/* The live slide, over black as on the displays. */
+.slide-frame {
+  background: #000;
+  overflow: hidden;
+}
+
+.slide-frame canvas {
+  width: 100%;
+  height: 100%;
+}
+
+#slide-message {
+  color: #adb5bd;
+}
+
+/* A slide the remote doesn't have yet: crossed out, under the message. */
+.slide-cross {
+  background:
+    linear-gradient(to top right, transparent calc(50% - 1px), #495057 50%, transparent calc(50% + 1px)),
+    linear-gradient(to bottom right, transparent calc(50% - 1px), #495057 50%, transparent calc(50% + 1px));
+}
+
+/* The playlist downloading: a thin bar like OpenPresenter's, its details
+   over it on hover, or on a tap where nothing hovers. The padding makes it
+   easy to point at. */
+.slide-progress {
+  position: relative;
+  padding: 0.375rem 0;
+  outline: none;
+}
+
+/* The bar itself, drawn the same in every browser. */
+.slide-progress-bar {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--op-hover);
+  overflow: hidden;
+  appearance: none;
+}
+
+.slide-progress-bar::-webkit-progress-bar {
+  background: var(--op-hover);
+}
+
+.slide-progress-bar::-webkit-progress-value {
+  border-radius: 3px;
+  background-image: var(--op-main);
+}
+
+.slide-progress-bar::-moz-progress-bar {
+  border-radius: 3px;
+  background-image: var(--op-main);
+}
+
+.slide-progress-details {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--op-glass-edge);
+  border-radius: 0.375rem;
+  background: var(--op-surface);
+  white-space: pre;
+  visibility: hidden;
+}
+
+.slide-progress:hover .slide-progress-details,
+.slide-progress:focus .slide-progress-details {
+  visibility: visible;
+}
+
+/* A prop is drawn over black, as in OpenPresenter. */
+.prop-picture {
+  background: #000;
+  overflow: hidden;
+}
+
+.prop-picture img {
+  object-fit: contain;
+}
+
+/* Digits that don't shift as they count. */
+.timer-time {
+  font-variant-numeric: tabular-nums;
 }

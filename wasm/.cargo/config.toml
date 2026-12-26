@@ -1,0 +1,5 @@
+# tiny-skia draws with WebAssembly SIMD only when the target has it: a slide draws
+# in less than half the time. Every browser the remote supports has it
+# (Safari 16.4, Chrome 91, Firefox 89).
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

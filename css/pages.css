@@ -1,0 +1,217 @@
+/* The Controller's three views. On a phone, Controls, Clicker and Slides
+   sit side by side on a track that a swipe slides (ts/screens/pages.ts),
+   with a floating glass tab bar at the bottom made after iOS 27's. From
+   768px wide all show at once, laid out as OpenPresenter's Show tab:
+   Slides filling the left, Clicker over Controls on the right. The Controller fills the window and never scrolls;
+   only the Macros, Props and Timers lists and the Slides view do. */
+
+/* The room the floating bar takes at the bottom. */
+:root {
+  --op-tab-bar: calc(62px + 1.25rem + env(safe-area-inset-bottom));
+}
+
+/* The Controller is exactly the window's height: the navbar, then the
+   views. vh first for browsers without dvh. */
+body[data-screen="controller"] {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body[data-screen="controller"] .remote {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 0 !important;
+}
+
+/* Exactly the column's width: sized by its content, a phone's would be
+   wider than the screen and cut off on the right. */
+body[data-screen="controller"] .screens {
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+
+#screen-controller {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The page scrolls vertically only where a list does. */
+.controller-pages {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.controller-track {
+  display: flex;
+  height: 100%;
+  will-change: transform;
+}
+
+.controller-page {
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 0 var(--op-tab-bar);
+}
+
+/* The slide is never so tall that the buttons leave the window (a phone
+   turned sideways): what is left after the navbar, buttons and bar, as a
+   16:9 width. */
+.clicker-page #slide-frame {
+  width: 100%;
+  max-width: calc((100vh - 15rem - var(--op-tab-bar)) * 16 / 9);
+  max-width: calc((100dvh - 15rem - var(--op-tab-bar)) * 16 / 9);
+  margin-inline: auto;
+}
+
+.controls-lists,
+.slides-page {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* The last row scrolls clear of the bar, which floats over the list. */
+  margin-bottom: calc(var(--op-tab-bar) * -1);
+  padding-bottom: var(--op-tab-bar);
+}
+
+/* A whole view wide, not shrunk to fit beside the others. */
+.slides-page {
+  display: block;
+  position: relative;
+  flex: 0 0 100%;
+  margin-bottom: 0;
+}
+
+/* The bar, as iOS 27 draws it: a dark glass capsule with a faint rim, 62
+   points tall, 90 a tab, floating 20 above the bottom. */
+.glass-tabs {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 278px;
+  height: 62px;
+  padding: 4px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgb(30 30 32 / 78%);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 9%),
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 8px 24px rgb(0 0 0 / 35%);
+}
+
+/* Behind the chosen tab, a darker capsule inset 4 points, moved and
+   stretched by ts/screens/pages.ts as the views slide. */
+.glass-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 62%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 4%);
+  transform-origin: center;
+  will-change: transform;
+}
+
+.glass-tab {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--bs-secondary-color);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--op-fade) ease-out;
+}
+
+.glass-tab[aria-selected="true"] {
+  color: var(--op-link);
+  font-weight: 600;
+}
+
+.glass-tab:focus-visible {
+  outline: 2px solid var(--op-accent);
+  outline-offset: -2px;
+}
+
+/* Wide enough for every view at once: no bar, nothing to slide. */
+@media (min-width: 768px) {
+  body[data-screen="controller"] .remote {
+    max-width: 1600px;
+  }
+
+  .glass-tabs {
+    display: none;
+  }
+
+  .controller-pages {
+    touch-action: auto;
+  }
+
+  .controller-track {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0 1.5rem;
+    transform: none !important;
+  }
+
+  .controller-page {
+    padding: 0 0 1.5rem;
+  }
+
+  #page-clicker {
+    grid-area: 1 / 2;
+    padding-bottom: 1rem;
+  }
+
+  #page-controls {
+    grid-area: 2 / 2;
+  }
+
+  #page-slides {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+
+  .clicker-page #slide-frame {
+    max-width: none;
+  }
+
+  .controls-lists {
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+}

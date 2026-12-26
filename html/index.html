@@ -13,28 +13,180 @@
     <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="css/main.css">
+    <script>
+      // OpenPresenter's theme as last told, before anything is drawn, so
+      // the page doesn't flash violet first. Any browser runs this.
+      try {
+        var theme = window.localStorage.getItem("openpresenter-remote-theme");
+        if (theme === "dark" || theme === "orange") document.documentElement.setAttribute("data-theme", theme);
+      } catch (error) {}
+    </script>
     <script src="js/main.js" defer></script>
   </head>
-  <body>
-    <nav class="navbar border-bottom">
-      <div class="container">
-        <span class="navbar-brand d-flex align-items-center gap-2 fw-semibold">
+  <body data-screen="waiting">
+    <header class="navbar border-bottom sticky-top top-bar">
+      <div class="container flex-nowrap gap-3">
+        <button id="go-home" type="button" class="navbar-brand btn btn-link p-0 d-flex align-items-center gap-2 fw-semibold text-body text-decoration-none" aria-label="Home">
           <img src="images/logo.svg" alt="" width="28" height="28">
-          OpenPresenter
-        </span>
-        <span class="d-flex align-items-center gap-2 small" role="status" aria-live="polite">
-          <span id="connection-dot" class="connection-dot rounded-circle bg-warning"></span>
-          <span id="connection-text">Connecting…</span>
-        </span>
-      </div>
-    </nav>
-    <main class="container py-4">
-      <div class="card">
-        <div class="card-body">
-          <h1 class="h5 card-title">Remote</h1>
-          <p class="card-text text-body-secondary" id="served-from"></p>
+          <span>OpenPresenter</span>
+        </button>
+        <div class="d-flex align-items-center gap-3 small shrinks">
+          <div class="d-flex align-items-center gap-1 shrinks">
+            <span id="device-name" class="text-truncate device-name"></span>
+            <input id="device-name-field" class="form-control form-control-sm d-none device-name-field" aria-label="Device name" autocomplete="off">
+            <button id="edit-name" type="button" class="btn btn-link p-0 text-body-secondary lh-1" aria-label="Edit name">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 20l4-1L19 8l-3-3L5 16z"/>
+              </svg>
+            </button>
+          </div>
+          <span class="d-flex align-items-center gap-2 flex-shrink-0" role="status" aria-live="polite">
+            <span id="connection-dot" class="connection-dot rounded-circle bg-warning"></span>
+            <span id="connection-text" class="d-none d-sm-inline">Connecting…</span>
+          </span>
         </div>
       </div>
+    </header>
+    <main class="container py-4 remote">
+      <div class="screens">
+        <section id="screen-waiting" class="shown">
+          <p id="waiting-text" class="text-body-secondary text-center my-5">Waiting for OpenPresenter…</p>
+        </section>
+        <section id="screen-home">
+          <h1 class="h5 mb-3">Connect as</h1>
+          <ul class="row row-cols-2 row-cols-sm-3 g-3 list-unstyled mb-0">
+            <li id="controller-card" class="col">
+              <div class="ratio ratio-1x1">
+                <button id="choose-controller" type="button" class="card choice d-flex flex-column align-items-center justify-content-center gap-2">
+                  <svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="15" y="4" width="18" height="40" rx="9"/>
+                    <circle cx="24" cy="11" r="1.5" fill="currentColor"/>
+                    <path d="M21.5 20.5L18.5 23.5L21.5 26.5"/>
+                    <path d="M26.5 20.5L29.5 23.5L26.5 26.5"/>
+                    <circle cx="24" cy="34.5" r="3"/>
+                  </svg>
+                  <span class="fw-semibold">Controller</span>
+                </button>
+              </div>
+            </li>
+          </ul>
+          <p id="home-nothing" class="text-body-secondary mb-0 d-none">Nothing to connect to.</p>
+          <p id="home-problem" class="text-danger small mt-3 mb-0 d-none"></p>
+        </section>
+        <section id="screen-pairing">
+          <article class="card">
+            <div class="card-body">
+              <h1 class="h5 card-title">Pair as Controller</h1>
+              <p class="text-body-secondary mb-1">Check that OpenPresenter shows</p>
+              <p id="pairing-code" class="display-5 fw-semibold font-monospace mb-3"></p>
+              <form id="pairing-form" class="vstack gap-3">
+                <div id="pairing-password-group">
+                  <label for="pairing-password" class="form-label">Password</label>
+                  <input id="pairing-password" type="password" class="form-control" autocomplete="off">
+                </div>
+                <p id="pairing-problem" class="text-danger small mb-0 d-none"></p>
+                <div class="d-flex gap-2">
+                  <button id="pairing-submit" type="submit" class="btn btn-primary">Pair</button>
+                  <button id="pairing-cancel" type="button" class="btn btn-outline-secondary">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </article>
+        </section>
+        <section id="screen-controller">
+          <h1 class="visually-hidden">Controller</h1>
+          <div id="controller-pages" class="controller-pages">
+            <div id="controller-track" class="controller-track">
+              <section id="page-controls" class="controller-page" role="tabpanel" aria-labelledby="show-controls-page" inert>
+                <h2 class="visually-hidden">Controls</h2>
+                <div class="nav nav-pills nav-fill mb-3" role="tablist">
+                  <button id="show-macros" type="button" class="nav-link active" role="tab" aria-selected="true">Macros</button>
+                  <button id="show-props" type="button" class="nav-link" role="tab" aria-selected="false">Props</button>
+                  <button id="show-timers" type="button" class="nav-link" role="tab" aria-selected="false">Timers</button>
+                </div>
+                <div class="controls-lists">
+                  <div id="tab-macros" role="tabpanel">
+                    <ul id="macros-grid" class="row row-cols-3 row-cols-sm-4 g-2 list-unstyled mb-0"></ul>
+                    <p id="macros-none" class="text-body-secondary text-center my-4 d-none">No pinned macros.</p>
+                  </div>
+                  <div id="tab-props" class="d-none" role="tabpanel">
+                    <ul id="props-grid" class="row row-cols-2 row-cols-sm-3 g-2 list-unstyled mb-0"></ul>
+                    <p id="props-none" class="text-body-secondary text-center my-4 d-none">No props.</p>
+                  </div>
+                  <div id="tab-timers" class="d-none" role="tabpanel">
+                    <ul id="timers-grid" class="row row-cols-2 g-2 list-unstyled mb-0"></ul>
+                    <p id="timers-none" class="text-body-secondary text-center my-4 d-none">No timers.</p>
+                  </div>
+                </div>
+              </section>
+              <section id="page-clicker" class="controller-page clicker-page" role="tabpanel" aria-labelledby="show-clicker-page">
+                <h2 class="visually-hidden">Clicker</h2>
+                <figure id="slide-frame" class="ratio ratio-16x9 slide-frame rounded mb-2">
+                  <canvas id="slide-canvas" role="img" aria-label="Live slide"></canvas>
+                  <div id="slide-cross" class="slide-cross d-none" aria-hidden="true"></div>
+                  <div id="slide-message" class="d-flex align-items-center justify-content-center text-center small p-3 d-none"></div>
+                </figure>
+                <div id="slide-progress" class="slide-progress mb-2 invisible" tabindex="0" aria-describedby="slide-progress-details">
+                  <progress id="slide-progress-bar" class="slide-progress-bar" max="100" value="0"></progress>
+                  <div id="slide-progress-details" class="slide-progress-details small" role="tooltip"></div>
+                </div>
+                <p id="slide-waiting" class="small text-body-secondary text-center mb-2 d-none" aria-live="polite"></p>
+                <div class="d-flex gap-3" role="group" aria-label="Go to slide">
+                  <button id="previous-slide" type="button" class="btn btn-outline-secondary slide-button" aria-label="Previous slide" disabled>
+                    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+                  </button>
+                  <button id="next-slide" type="button" class="btn btn-outline-secondary slide-button" aria-label="Next slide" disabled>
+                    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+                  </button>
+                </div>
+              </section>
+              <section id="page-slides" class="controller-page slides-page" role="tabpanel" aria-labelledby="show-slides-page" inert>
+                <h2 class="visually-hidden">Slides</h2>
+                <p id="slide-grid-message" class="text-body-secondary text-center my-5 d-none"></p>
+                <ol id="slide-grid" class="slide-grid list-unstyled mb-0"></ol>
+              </section>
+            </div>
+          </div>
+          <div class="glass-tabs" role="tablist" aria-label="Views">
+            <span id="glass-pill" class="glass-pill" aria-hidden="true"></span>
+            <button id="show-controls-page" type="button" class="glass-tab" role="tab" aria-selected="false" aria-controls="page-controls">
+              <svg viewBox="0 0 24 24" width="24" height="22" aria-hidden="true"><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></g><g fill="currentColor"><circle cx="15" cy="6" r="3"/><circle cx="8" cy="12" r="3"/><circle cx="17" cy="18" r="3"/></g></svg>
+              Controls
+            </button>
+            <button id="show-clicker-page" type="button" class="glass-tab" role="tab" aria-selected="true" aria-controls="page-clicker">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M7 3.8v16.4a1.2 1.2 0 0 0 1.8 1l13-8.2a1.2 1.2 0 0 0 0-2L8.8 2.8A1.2 1.2 0 0 0 7 3.8z"/></svg>
+              Clicker
+            </button>
+            <button id="show-slides-page" type="button" class="glass-tab" role="tab" aria-selected="false" aria-controls="page-slides">
+              <svg viewBox="0 0 28 22" width="28" height="22" fill="currentColor" aria-hidden="true"><rect x="1" y="1.5" width="12" height="8.5" rx="2"/><rect x="15" y="1.5" width="12" height="8.5" rx="2"/><rect x="1" y="12" width="12" height="8.5" rx="2"/><rect x="15" y="12" width="12" height="8.5" rx="2"/></svg>
+              Slides
+            </button>
+          </div>
+        </section>
+        <section id="screen-changed">
+          <div class="card">
+            <div class="card-body vstack gap-3">
+              <h1 class="h5 card-title mb-0">Different OpenPresenter</h1>
+              <p class="card-text mb-0">This isn't the OpenPresenter this device paired with.</p>
+              <div>
+                <button id="pair-again" type="button" class="btn btn-primary">Pair Again</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
     </main>
+    <script>
+      // Written to run in any browser, even one too old for the remote's
+      // own script: if that script didn't start, say why rather than wait
+      // forever. The script runs before "load"; it marks the page.
+      window.addEventListener("load", function () {
+        if (document.documentElement.getAttribute("data-started")) return;
+        document.getElementById("waiting-text").textContent =
+          "This browser is too old for the remote. Update it to connect.";
+        document.getElementById("connection-dot").className = "connection-dot rounded-circle bg-danger";
+        document.getElementById("connection-text").textContent = "Can't connect";
+      });
+    </script>
   </body>
 </html>
