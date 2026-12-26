@@ -1,11 +1,14 @@
 // The slide worker: OpenPresenter's slide renderer (wasm/,
 // built as WebAssembly into build/renderer/ by npm run renderer) runs here,
-// off the page's thread, so drawing a slide never holds up a tap.
+// off the page's thread, so drawing a slide never holds up a tap. The
+// playlist's pieces come here straight from the connection worker and are
+// kept here (arriving.ts); the page only names them.
 //
 // A classic worker loading the renderer with importScripts: module workers
 // need Firefox 114.
 
-import type { Answer, DrawnSlide, Posted, WorkerAnswers } from "./worker_messages";
+import { ArrivingPieces } from "./arriving";
+import type { Answer, DrawnSlide, Posted, Stored, WorkerAnswers } from "./worker_messages";
 
 /** What wasm/'s `WebRenderer` offers. */
 interface WebRenderer {
@@ -28,11 +31,13 @@ interface Bindgen {
 
 declare const wasm_bindgen: Bindgen;
 declare function importScripts(...urls: string[]): void;
-declare function postMessage(message: Answer, transfer?: Transferable[]): void;
+declare function postMessage(message: Answer | Stored, transfer?: Transferable[]): void;
 
 let renderer: WebRenderer | null = null;
+const pieces = new ArrivingPieces();
 
-async function start(): Promise<string | null> {
+async function start(port: MessagePort): Promise<string | null> {
+  pieces.listen(port, (sent) => postMessage({ stored: sent }));
   try {
     const response = await fetch("../renderer/web_renderer_bg.wasm");
     if (!response.ok) return null;
@@ -65,16 +70,27 @@ function render(slide: number, width: number): DrawnSlide | null {
 async function answer(request: Posted): Promise<WorkerAnswers[keyof WorkerAnswers]> {
   switch (request.call) {
     case "start":
-      return start();
-    case "setPlaylist":
-      return renderer?.set_playlist(request.bytes, request.ccliLicense)
+      return start(request.pieces);
+    case "keep":
+      return pieces.keep(request.id, request.pieces);
+    case "kept":
+      return pieces.kept();
+    case "setPlaylist": {
+      const bytes = await pieces.get(request.name);
+      return bytes && renderer?.set_playlist(bytes, request.ccliLicense)
         ? renderer.slide_count()
         : null;
-    case "addFont":
-      renderer?.add_font(request.bytes);
-      return null;
-    case "addPicture":
-      return renderer?.add_picture(request.name, request.bytes) ?? false;
+    }
+    case "addFont": {
+      const bytes = await pieces.get(request.name);
+      if (!bytes || !renderer) return false;
+      renderer.add_font(bytes);
+      return true;
+    }
+    case "addPicture": {
+      const bytes = await pieces.get(request.name);
+      return (bytes && renderer?.add_picture(request.name, bytes)) ?? false;
+    }
     case "piecesOf":
       return renderer?.pieces_of(request.slide) ?? [];
     case "keepPictures":

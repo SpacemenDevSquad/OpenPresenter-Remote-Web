@@ -1,8 +1,10 @@
 // The slide renderer, running in the slide worker (worker.ts). Started
 // once, the first time a playlist is offered; a browser too old for it, or
-// a build without it, just shows no slides.
+// a build without it, just shows no slides. It also keeps the playlist's
+// pieces, which reach it straight from the connection worker.
 
-import type { Answer, DrawnSlide, WorkerAnswers, WorkerRequest } from "./worker_messages";
+import type { PieceInfo, Refusal } from "./store";
+import type { Answer, DrawnSlide, Stored, WorkerAnswers, WorkerRequest } from "./worker_messages";
 
 /** The slide worker, asked one thing at a time. */
 export class SlideRenderer {
@@ -11,27 +13,44 @@ export class SlideRenderer {
   private next = 0;
   private readonly waiting = new Map<number, (value: unknown) => void>();
 
-  private constructor(private readonly worker: Worker) {
-    worker.addEventListener("message", (event: MessageEvent<Answer>) => {
-      this.waiting.get(event.data.number)?.(event.data.value);
-      this.waiting.delete(event.data.number);
+  private constructor(
+    private readonly worker: Worker,
+    stored: (sent: string) => void,
+  ) {
+    worker.addEventListener("message", (event: MessageEvent<Answer | Stored>) => {
+      const heard = event.data;
+      if ("stored" in heard) {
+        stored(heard.stored);
+        return;
+      }
+      this.waiting.get(heard.number)?.(heard.value);
+      this.waiting.delete(heard.number);
     });
   }
 
   private static starting: Promise<SlideRenderer | null> | null = null;
 
-  /** The renderer, started the first time; `null` if it can't be. */
-  static start(): Promise<SlideRenderer | null> {
-    SlideRenderer.starting ??= SlideRenderer.open();
+  /** The renderer, started the first time with pieces arriving on
+   * `pieces` and `stored(name)` told as each is kept; `null` if it can't
+   * be. */
+  static start(
+    pieces: () => MessagePort,
+    stored: (sent: string) => void,
+  ): Promise<SlideRenderer | null> {
+    SlideRenderer.starting ??= SlideRenderer.open(pieces, stored);
     return SlideRenderer.starting;
   }
 
-  private static async open(): Promise<SlideRenderer | null> {
+  private static async open(
+    pieces: () => MessagePort,
+    stored: (sent: string) => void,
+  ): Promise<SlideRenderer | null> {
     if (typeof Worker !== "function") return null;
     // Named by version, so a reload after an update never gets the old one.
     const url = new URL(`js/slide-worker.js?v=${REMOTE_VERSION}`, document.baseURI);
-    const renderer = new SlideRenderer(new Worker(url));
-    const fingerprint = await renderer.ask({ call: "start" }).catch(() => null);
+    const renderer = new SlideRenderer(new Worker(url), stored);
+    const port = pieces();
+    const fingerprint = await renderer.ask({ call: "start", pieces: port }, [port]).catch(() => null);
     if (fingerprint === null) {
       renderer.worker.terminate();
       return null;
@@ -42,12 +61,13 @@ export class SlideRenderer {
 
   private ask<Call extends WorkerRequest["call"]>(
     request: Extract<WorkerRequest, { call: Call }>,
+    transfer: Transferable[] = [],
   ): Promise<WorkerAnswers[Call]> {
     const number = this.next++;
     return new Promise((resolve, reject) => {
       this.waiting.set(number, (value) => resolve(value as WorkerAnswers[Call]));
       try {
-        this.worker.postMessage({ ...request, number });
+        this.worker.postMessage({ ...request, number }, transfer);
       } catch (error) {
         this.waiting.delete(number);
         reject(error);
@@ -55,17 +75,32 @@ export class SlideRenderer {
     });
   }
 
-  /** Reads a playlist: how many slides it has, or `null` if it can't. */
-  setPlaylist(bytes: Uint8Array, ccliLicense: number | undefined): Promise<number | null> {
-    return this.ask({ call: "setPlaylist", bytes, ccliLicense });
+  /** Makes room on the device for playlist `id` with `pieces`; why it
+   * can't, or `null`. */
+  keep(id: string, pieces: PieceInfo[]): Promise<Refusal | null> {
+    return this.ask({ call: "keep", id, pieces });
   }
 
-  addFont(bytes: Uint8Array): Promise<null> {
-    return this.ask({ call: "addFont", bytes });
+  /** The names of the pieces kept on the device. */
+  async kept(): Promise<Set<string>> {
+    return new Set(await this.ask({ call: "kept" }));
   }
 
-  addPicture(name: string, bytes: Uint8Array): Promise<boolean> {
-    return this.ask({ call: "addPicture", name, bytes });
+  /** Reads the playlist kept as `name`: how many slides it has, or `null`
+   * if it can't. */
+  setPlaylist(name: string, ccliLicense: number | undefined): Promise<number | null> {
+    return this.ask({ call: "setPlaylist", name, ccliLicense });
+  }
+
+  /** Adds the font kept as `name`; false if it isn't kept. */
+  addFont(name: string): Promise<boolean> {
+    return this.ask({ call: "addFont", name });
+  }
+
+  /** Adds the picture kept as `name`; false if it isn't kept or can't be
+   * read. */
+  addPicture(name: string): Promise<boolean> {
+    return this.ask({ call: "addPicture", name });
   }
 
   /** The pictures and posters slide `slide` shows. */

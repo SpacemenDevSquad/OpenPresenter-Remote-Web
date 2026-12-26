@@ -3,6 +3,8 @@
 // opened or saved it (ADR-0023 in OpenPresenter). Pieces already kept
 // aren't fetched again; during the service only the live slide's number
 // arrives. The slides around the live one are drawn ahead (nearby.ts).
+// Pieces go from the connection worker to the slide worker, which keeps
+// them: this page only names them.
 
 import { element, showText } from "../screens/screens";
 import { playlistPieceName, readLive, readOffer, type LiveSlide, type Offered } from "./messages";
@@ -11,7 +13,7 @@ import { DrawnSlides, nearbySlides } from "./nearby";
 import { DownloadProgress } from "./progress";
 import { SlideRenderer } from "./renderer";
 import { shownFor } from "./showing";
-import { PieceStore, type Refusal } from "./store";
+import type { Refusal } from "./store";
 import type { DrawnSlide } from "./worker_messages";
 
 /** Pieces asked for in one message: OpenPresenter takes requests of a few
@@ -32,7 +34,6 @@ function isPicture(name: string): boolean {
 /** The live slide and Previous and Next. */
 export class SlideView {
   readonly moves: SlideMoves;
-  private readonly store = PieceStore.open();
   private readonly progress = new DownloadProgress();
   private renderer: SlideRenderer | null = null;
   private offered: Offered = "nothing";
@@ -47,8 +48,6 @@ export class SlideView {
   private drawnChanges = 0;
   /** Pictures the renderer has now. */
   private readonly picturesAdded = new Set<string>();
-  /** Pictures that arrived, until they are kept. */
-  private readonly arrived = new Map<string, Uint8Array>();
   /** Pieces asked for that haven't come. */
   private readonly waiting = new Set<string>();
   /** Counts offers, so a slow one that is overtaken stops. */
@@ -56,7 +55,12 @@ export class SlideView {
   private drawing = false;
   private drawAgain = false;
 
-  constructor(private readonly send: (request: object) => void) {
+  /** `pieces` gives the slide worker's end of the connection worker's
+   * pieces, once, when it starts. */
+  constructor(
+    private readonly send: (request: object) => void,
+    private readonly pieces: () => MessagePort,
+  ) {
     this.moves = new SlideMoves(send);
     window.addEventListener("resize", () => this.requestDraw());
   }
@@ -92,19 +96,14 @@ export class SlideView {
     return false;
   }
 
-  /** A piece that was asked for arrived. */
-  piece(name: string, bytes: Uint8Array): void {
+  /** A piece that was asked for is kept now, named as it was sent. */
+  private stored(sent: string): void {
     const offered = this.offered;
     if (typeof offered === "string") return;
-    const kept = name === "playlist" ? playlistPieceName(offered.id) : name;
-    this.waiting.delete(name);
-    this.progress.done(name);
-    if (isPicture(kept)) this.arrived.set(kept, bytes);
-    void this.store
-      .then((store) => store.put(kept, bytes))
-      .then(() => this.arrived.delete(kept))
-      .catch(() => undefined);
-    void this.use(kept, bytes).then(() => this.requestDraw());
+    this.waiting.delete(sent);
+    this.progress.done(sent);
+    const kept = sent === "playlist" ? playlistPieceName(offered.id) : sent;
+    void this.use(kept).then(() => this.requestDraw());
   }
 
   private async offer(offered: Offered): Promise<void> {
@@ -114,26 +113,23 @@ export class SlideView {
     this.forgetDrawings();
     this.waiting.clear();
     this.progress.stop();
-    this.arrived.clear();
     if (typeof offered === "string") return this.requestDraw();
-    const renderer = await SlideRenderer.start();
+    const renderer = await SlideRenderer.start(this.pieces, (sent) => this.stored(sent));
     if (!renderer) return this.say("Slides can't show in this browser");
     if (renderer.fingerprint !== offered.fingerprint) {
       return this.say("Update OpenPresenter or the Web Remote to see slides");
     }
     this.renderer = renderer;
-    const store = await this.store;
-    const refusal = await store.keep(offered.id, offered.pieces).catch(() => null);
+    const refusal = await renderer.keep(offered.id, offered.pieces);
     if (number !== this.offerNumber) return;
     if (refusal) return this.say(REFUSAL_TEXT[refusal]);
     this.say("Getting slides");
-    const kept = await store.kept();
+    const kept = await renderer.kept();
     // The playlist and its fonts first: nothing is drawn without them.
     for (const piece of offered.pieces) {
       if (isPicture(piece.name) || !kept.has(piece.name)) continue;
-      const bytes = await store.get(piece.name);
       if (number !== this.offerNumber) return;
-      if (bytes) await this.use(piece.name, bytes);
+      await this.use(piece.name);
     }
     // Only what isn't kept is fetched: a saved edit sends only what changed.
     const missingPieces = offered.pieces
@@ -151,19 +147,19 @@ export class SlideView {
     this.requestDraw();
   }
 
-  /** Gives the renderer the playlist or a font. */
-  private async use(name: string, bytes: Uint8Array): Promise<void> {
+  /** Gives the renderer the playlist or a font kept as `name`. */
+  private async use(name: string): Promise<void> {
     const renderer = this.renderer;
     const offered = this.offered;
     if (!renderer || typeof offered === "string") return;
     if (name === playlistPieceName(offered.id)) {
-      const count = await renderer.setPlaylist(bytes, offered.ccliLicense);
+      const count = await renderer.setPlaylist(name, offered.ccliLicense);
       this.forgetDrawings();
       if (this.offered === offered) this.slideCount = count;
     } else if (name.startsWith("font/") && !this.fontsAdded.has(name)) {
       this.fontsAdded.add(name);
-      await renderer.addFont(bytes);
-      this.forgetDrawings();
+      if (await renderer.addFont(name)) this.forgetDrawings();
+      else this.fontsAdded.delete(name);
     }
   }
 
@@ -228,12 +224,10 @@ export class SlideView {
   /** Gives the renderer the pictures `names` it lacks. Returns whether it
    * has all those that are coming. */
   private async addPictures(renderer: SlideRenderer, names: string[]): Promise<boolean> {
-    const store = await this.store;
     let complete = true;
     for (const name of names) {
       if (this.picturesAdded.has(name)) continue;
-      const bytes = this.arrived.get(name) ?? (await store.get(name));
-      if (bytes && (await renderer.addPicture(name, bytes))) this.picturesAdded.add(name);
+      if (await renderer.addPicture(name)) this.picturesAdded.add(name);
       else if (this.waiting.has(name)) complete = false;
     }
     return complete;

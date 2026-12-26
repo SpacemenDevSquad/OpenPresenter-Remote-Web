@@ -1,12 +1,20 @@
 // What the page and the slide worker say to each other. Each request has a
-// number; the worker answers every one, in order.
+// number; the worker answers every one, in order. Pieces are named, not
+// sent: the slide worker keeps them (store.ts) as they come from the
+// connection worker, and says when each is kept.
+
+import type { PieceInfo, Refusal } from "./store";
 
 /** A request to the slide worker. */
 export type WorkerRequest =
-  | { call: "start" }
-  | { call: "setPlaylist"; bytes: Uint8Array; ccliLicense: number | undefined }
-  | { call: "addFont"; bytes: Uint8Array }
-  | { call: "addPicture"; name: string; bytes: Uint8Array }
+  | { call: "start"; pieces: MessagePort }
+  /** Makes room for playlist `id`, whose `pieces` arrive from now on. */
+  | { call: "keep"; id: string; pieces: PieceInfo[] }
+  /** The names of the pieces kept. */
+  | { call: "kept" }
+  | { call: "setPlaylist"; name: string; ccliLicense: number | undefined }
+  | { call: "addFont"; name: string }
+  | { call: "addPicture"; name: string }
   | { call: "piecesOf"; slide: number }
   | { call: "keepPictures"; names: string[] }
   | { call: "render"; slide: number; width: number };
@@ -23,9 +31,13 @@ export interface DrawnSlide {
 export interface WorkerAnswers {
   /** The renderer's data fingerprint, or `null` if it can't load. */
   start: string | null;
+  /** Why the playlist can't be kept, or `null` if it can. */
+  keep: Refusal | null;
+  kept: string[];
   /** How many slides the playlist has, or `null` if it can't be read. */
   setPlaylist: number | null;
-  addFont: null;
+  /** Whether the font was kept to add. */
+  addFont: boolean;
   addPicture: boolean;
   piecesOf: string[];
   keepPictures: null;
@@ -39,4 +51,10 @@ export type Posted = WorkerRequest & { number: number };
 export interface Answer {
   number: number;
   value: WorkerAnswers[keyof WorkerAnswers];
+}
+
+/** Told without being asked: piece `stored`, named as it was sent
+ * (`playlist` for the playlist's own data), is kept now. */
+export interface Stored {
+  stored: string;
 }

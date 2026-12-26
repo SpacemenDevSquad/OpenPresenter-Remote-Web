@@ -1,6 +1,8 @@
 // The WebSocket to the OpenPresenter that served the page: making its
 // encrypted channel, handing over what OpenPresenter says, and connecting
-// again when it drops.
+// again when it drops. It runs in the connection worker (worker.ts), so
+// opening pieces never holds up the page; the page tells it when it is
+// hidden and which OpenPresenter it paired with.
 
 import { handshake, IdentityChanged, type Secured } from "../secure/handshake";
 import { Inbox } from "./inbox";
@@ -16,8 +18,9 @@ export interface LinkHandlers {
   secured(code: string): void;
   /** OpenPresenter said something (a sealed JSON object). */
   message(message: Record<string, unknown>): void;
-  /** OpenPresenter sent a piece of the open playlist that was asked for. */
-  piece(name: string, bytes: Uint8Array): void;
+  /** OpenPresenter sent a piece of the open playlist that was asked for:
+   * `plain` is the whole opened message, the piece's bytes from `offset`. */
+  piece(name: string, plain: Uint8Array, offset: number): void;
   /** OpenPresenter isn't the one this device paired with. The link
    * stops until {@link Link.restart}. */
   identityChanged(): void;
@@ -32,20 +35,33 @@ const SOCKET_PATH = "/socket/remote";
 export class Link {
   private socket: WebSocket | null = null;
   private secured: Secured | null = null;
-  private retry: number | undefined;
+  private retry: ReturnType<typeof setTimeout> | undefined;
   private stopped = false;
   /** When it last connected again at once, so a server that keeps
    * closing can't make it loop. */
   private lastQuickRetry = 0;
+  /** The page is hidden: a phone asleep or in another app. */
+  private hidden = false;
+  /** OpenPresenter's key from pairing, if paired. */
+  private remembered: string | null = null;
 
   constructor(
     private readonly handlers: LinkHandlers,
-    private readonly rememberedIdentity: () => string | null,
-  ) {
-    // A phone back from sleep connects at once rather than at the next try.
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && this.socket === null && !this.stopped) this.connect();
-    });
+    /** Where OpenPresenter is: the page's, or the worker's, location. */
+    private readonly location: { host: string; protocol: string },
+  ) {}
+
+  /** The page was hidden or shown again. A phone back from sleep connects
+   * at once rather than at the next try. */
+  setHidden(hidden: boolean): void {
+    this.hidden = hidden;
+    if (!hidden && this.socket === null && !this.stopped) this.connect();
+  }
+
+  /** OpenPresenter's key from pairing, checked on every new channel;
+   * `null` when not paired. */
+  setRemembered(identity: string | null): void {
+    this.remembered = identity;
   }
 
   /** OpenPresenter's public key on this connection, once it is made. */
@@ -76,13 +92,13 @@ export class Link {
   }
 
   private connect(): void {
-    window.clearTimeout(this.retry);
-    if (window.location.host === "") {
+    clearTimeout(this.retry);
+    if (this.location.host === "") {
       this.handlers.state("unreachable");
       return;
     }
-    const scheme = window.location.protocol === "https:" ? "wss" : "ws";
-    const socket = new WebSocket(`${scheme}://${window.location.host}${SOCKET_PATH}`);
+    const scheme = this.location.protocol === "https:" ? "wss" : "ws";
+    const socket = new WebSocket(`${scheme}://${this.location.host}${SOCKET_PATH}`);
     socket.binaryType = "arraybuffer";
     const inbox = new Inbox();
     this.socket = socket;
@@ -107,8 +123,8 @@ export class Link {
         return;
       }
       this.handlers.state("unreachable");
-      if (!document.hidden) {
-        this.retry = window.setTimeout(() => this.connect(), RETRY_AFTER_MILLISECONDS);
+      if (!this.hidden) {
+        this.retry = setTimeout(() => this.connect(), RETRY_AFTER_MILLISECONDS);
       }
     });
   }
@@ -119,7 +135,7 @@ export class Link {
       const secured = await handshake(
         (text) => socket.send(text),
         () => inbox.next(),
-        this.rememberedIdentity(),
+        this.remembered,
       );
       if (this.socket !== socket) return;
       this.secured = secured;
@@ -130,8 +146,8 @@ export class Link {
         if (typeof received === "string") continue;
         const plain = secured.channel.open(received);
         const piece = plain ? readPiece(plain) : null;
-        if (piece) {
-          this.handlers.piece(piece.name, piece.bytes);
+        if (plain && piece) {
+          this.handlers.piece(piece.name, plain, piece.offset);
           continue;
         }
         const message = plain ? readJson(plain) : null;
@@ -152,12 +168,14 @@ export class Link {
 }
 
 /** A playlist piece: a zero byte, the name's length in two bytes, the
- * name, then the bytes (crates/network's src/remote/playlist.rs). */
-function readPiece(plain: Uint8Array): { name: string; bytes: Uint8Array } | null {
+ * name, then the bytes from `offset` (crates/network's
+ * src/remote/playlist.rs). */
+export function readPiece(plain: Uint8Array): { name: string; offset: number } | null {
   if (plain.length < 3 || plain[0] !== 0) return null;
   const length = (plain[1] << 8) | plain[2];
+  if (3 + length > plain.length) return null;
   const name = new TextDecoder().decode(plain.subarray(3, 3 + length));
-  return { name, bytes: plain.subarray(3 + length) };
+  return { name, offset: 3 + length };
 }
 
 /** `plain` as a JSON object, or `null`. */

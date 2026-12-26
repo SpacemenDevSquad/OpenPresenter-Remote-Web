@@ -14,7 +14,7 @@ import {
 } from "../screens/pairing";
 import { cleanName, guessDeviceName } from "./device_name";
 import { SlideView } from "../slides/slides";
-import { Link } from "./link";
+import { LinkClient } from "./link_client";
 import { applyTheme } from "./theme";
 import { readOptions, refusalText, text, type Options } from "./messages";
 import {
@@ -27,7 +27,7 @@ import {
 
 /** The remote, from the page's start. */
 export class Flow {
-  private readonly link: Link;
+  private readonly link: LinkClient;
   private readonly slides: SlideView;
   private options: Options | null = null;
   /** This connection's pairing code. */
@@ -45,28 +45,24 @@ export class Flow {
       cleanName(rememberedName() ?? "") ||
       guessDeviceName(navigator.userAgent, navigator.maxTouchPoints);
     showDeviceName(this.name);
-    this.link = new Link(
-      {
-        state: (state) => {
-          showConnection(state);
-          if (state !== "connected" && this.options === null) show("waiting");
-        },
-        secured: (code) => {
-          this.code = code;
-          this.options = null;
-          this.pairing = false;
-          this.signedIn = false;
-        },
-        message: (message) => this.heard(message),
-        piece: (name, bytes) => this.slides.piece(name, bytes),
-        identityChanged: () => show("changed"),
+    this.link = new LinkClient({
+      state: (state) => {
+        showConnection(state);
+        if (state !== "connected" && this.options === null) show("waiting");
       },
-      () => rememberedPairing()?.identity ?? null,
-    );
+      secured: (code) => {
+        this.code = code;
+        this.options = null;
+        this.pairing = false;
+        this.signedIn = false;
+      },
+      message: (message) => this.heard(message),
+      identityChanged: () => show("changed"),
+    });
     element("go-home").addEventListener("click", () => this.goHome());
     element("choose-controller").addEventListener("click", () => this.chooseController());
     element("pair-again").addEventListener("click", () => {
-      forgetPairing();
+      this.forgetPairing();
       this.link.restart();
     });
     wirePairing({
@@ -74,7 +70,16 @@ export class Flow {
       cancel: () => this.goHome(),
     });
     wireDeviceName((name) => this.renamed(name));
-    this.slides = new SlideView((request) => this.link.send(request));
+    // Pieces go from the connection worker to the slide worker, past the
+    // page.
+    this.slides = new SlideView(
+      (request) => this.link.send(request),
+      () => {
+        const channel = new MessageChannel();
+        this.link.sendPiecesTo(channel.port1);
+        return channel.port2;
+      },
+    );
     wireControls(
       (request) => this.link.send(request),
       (direction) => this.slides.moves.press(direction),
@@ -84,7 +89,7 @@ export class Flow {
   /** Shows the waiting screen and connects. */
   start(): void {
     show("waiting");
-    this.link.start();
+    this.link.start(rememberedPairing()?.identity ?? null);
   }
 
   private heard(message: Record<string, unknown>): void {
@@ -96,7 +101,10 @@ export class Flow {
     switch (message.type) {
       case "paired": {
         const identity = this.link.identity;
-        if (identity) rememberPairing({ secret: text(message, "secret"), identity });
+        if (identity) {
+          rememberPairing({ secret: text(message, "secret"), identity });
+          this.link.remember(identity);
+        }
         this.pairing = false;
         this.showController();
         break;
@@ -178,7 +186,7 @@ export class Flow {
       showPairingProblem(refusalText(reason));
       return;
     }
-    if (reason === "unknown_device") forgetPairing();
+    if (reason === "unknown_device") this.forgetPairing();
     // OpenPresenter closes the connection; the home screen shows why once
     // it is made again.
     this.wantsController = false;
@@ -186,6 +194,12 @@ export class Flow {
     this.signedIn = false;
     this.options = null;
     showText("home-problem", refusalText(reason));
+  }
+
+  /** Forgets the pairing here and in the connection worker. */
+  private forgetPairing(): void {
+    forgetPairing();
+    this.link.remember(null);
   }
 
   private showController(): void {

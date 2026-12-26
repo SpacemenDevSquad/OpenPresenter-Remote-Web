@@ -1,7 +1,8 @@
 // The messages a WebSocket has received, waited for one at a time, so the
 // handshake can be written as plain steps. A message already waiting is
 // handed over in a new task: when pieces of a playlist pile up faster than
-// they open, the page still draws and takes taps between them.
+// they open, the connection worker still sends the page's requests, such
+// as a tap on Next, between them.
 
 /** What a WebSocket message carries: text, or binary as bytes. */
 export type Received = string | Uint8Array;
@@ -41,8 +42,8 @@ export class Inbox {
   }
 }
 
-/** Resolves in a task of its own, so the browser may draw and take taps
- * first. A message channel, as timers wait longer in a hidden page. */
+/** Resolves in a task of its own, so what else is waiting runs first. A
+ * message channel, as timers wait longer in a hidden page. */
 function nextTask(): Promise<void> {
   return new Promise((resolve) => {
     const channel = new MessageChannel();

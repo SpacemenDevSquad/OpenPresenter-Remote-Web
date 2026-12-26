@@ -7,6 +7,8 @@
 //   build/js/main-<hash>.js     ts/main.ts and what it imports, minified
 //   build/js/slide-worker.js    the slide worker (ts/slides/worker.ts),
 //                               loaded with the version in its address
+//   build/js/connection-worker.js  the connection worker
+//                               (ts/remote/worker.ts), the same way
 //   build/css/main-<hash>.css   Bootstrap, Inter and css/, minified
 //   build/fonts/…               Inter's font files, and its license
 //   build/renderer/…            OpenPresenter's slide renderer, if built
@@ -90,12 +92,15 @@ const finishing = {
 
 const target = ["es2020", ...Object.entries(BROWSERS).map(([name, oldest]) => name + oldest)];
 
-/** The slide worker: its own plain script, named without a hash so the page
- * can find it (it adds the version instead). */
+/** The slide and connection workers: plain scripts of their own, named
+ * without a hash so the page can find them (it adds the version instead). */
 /** @type {esbuild.BuildOptions} */
 const workerOptions = {
-  entryPoints: ["ts/slides/worker.ts"],
-  outfile: path.join(OUT, "js", "slide-worker.js"),
+  entryPoints: {
+    "slide-worker": "ts/slides/worker.ts",
+    "connection-worker": "ts/remote/worker.ts",
+  },
+  outdir: path.join(OUT, "js"),
   bundle: true,
   minify: true,
   format: "iife",
