@@ -17,7 +17,6 @@
 |---|---|
 | ✅ | Add to the home screen with OpenPresenter's logo; opens full screen |
 | ✅ | The top-right corner says whether OpenPresenter can be reached, like its display status |
-| ✅ | A newer version on OpenPresenter is noticed and loaded by reloading the page |
 | ✅ | A browser too old for the remote is told so, instead of waiting forever |
 | ✅ | `version.json` says the oldest browsers it works in, which OpenPresenter lists |
 | ⬜ | Open offline, with the files kept on the device (needs HTTPS from OpenPresenter for a service worker) |

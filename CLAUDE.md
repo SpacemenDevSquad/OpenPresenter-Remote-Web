@@ -61,7 +61,7 @@ What only the remote uses belongs here, not in OpenPresenter.
 - **No frameworks** (React, Vue, jQuery). Plain TypeScript and the DOM.
 - **Small and quick:** esbuild minifies everything.
 - **Oldest browsers:** Chrome 96, Firefox 90 and Safari 15, which the slide renderer's WebAssembly needs (every iPhone from 2015 on runs iOS 15). They are kept in one place, `BROWSERS` in `build.mjs`, which sets esbuild's `target` and is written into `build/version.json` as `"browsers": {"chrome": "96", "firefox": "90", "safari": "15"}`. OpenPresenter reads that from the downloaded remote and lists it under Settings → Connections → Networking → Web Remote, so raise `BROWSERS` whenever a dependency needs a newer browser, and never list a browser older than the code really works in.
-- The page opens over plain HTTP from a computer on the local network (browsers block HTTPS pages from reaching it). APIs that need HTTPS, such as service workers and Cache Storage, aren't available, so the remote can't open offline. Updates are noticed through `version.json` (package.json's version) and picked up by reloading; the script and stylesheet have hashed names so a reload never gets old ones.
+- The page opens over plain HTTP from a computer on the local network (browsers block HTTPS pages from reaching it). APIs that need HTTPS, such as service workers and Cache Storage, aren't available, so the remote can't open offline. An update is picked up when the page is reloaded; nothing checks for one. The script and stylesheet have hashed names so a reload never gets old ones.
 
 ## Releases
 

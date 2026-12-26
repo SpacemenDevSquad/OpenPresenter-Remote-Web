@@ -39,7 +39,7 @@ As a Controller it shows the live slide, drawn on the device, with Previous and 
 
 The connection is encrypted (X25519, Ed25519 and ChaCha20-Poly1305, with [noble](https://paulmillr.com/noble/)), since the page itself comes over plain HTTP.
 
-The top-right corner says whether OpenPresenter can be reached. The remote also asks it every 5 seconds (not while the phone is asleep or in another app) for `version.json`; when OpenPresenter has a newer version, the page reloads to get it.
+The top-right corner says whether OpenPresenter can be reached. After OpenPresenter or the remote is updated, reload the page to get the new version.
 
 Browsers only run service workers over HTTPS, and OpenPresenter serves plain HTTP on the local network, so nothing is stored for offline use: OpenPresenter must be running to open the remote.
 
@@ -62,7 +62,7 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`html/manifest.json`](html/manifest.json) | The home-screen app's name, colors and icons. |
 | [`html/images/logo.svg`](html/images/logo.svg) | OpenPresenter's logo: the favicon, and the one in the page. |
 | [`html/images/apple-touch-icon.png`](html/images/apple-touch-icon.png), [`icon-192.png`](html/images/icon-192.png), [`icon-512.png`](html/images/icon-512.png) | Home-screen icons, rendered once from the logo filling the whole square (`rsvg-convert`), since iPhones and Android round the corners themselves. Render them again if the logo changes. |
-| [`ts/main.ts`](ts/main.ts) | The start: fills in the page, starts checking for updates and connects. |
+| [`ts/main.ts`](ts/main.ts) | The start: fills in the page and connects. |
 | [`ts/remote/flow.ts`](ts/remote/flow.ts) | What the remote shows and does: Controller when OpenPresenter allows it, pairing, signing in again, going home from the logo, and the device's name. |
 | [`ts/remote/link.ts`](ts/remote/link.ts) | The WebSocket to OpenPresenter: makes the encrypted channel, hands over what OpenPresenter says, and connects again when it drops. |
 | [`ts/remote/inbox.ts`](ts/remote/inbox.ts) | The messages received, waited for one at a time. |
@@ -91,7 +91,6 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`ts/controls/symbols.ts`](ts/controls/symbols.ts) | Macros' symbols, drawn as OpenPresenter draws them. |
 | [`ts/controls/time_text.ts`](ts/controls/time_text.ts) | A timer's time as OpenPresenter shows it. |
 | [`ts/globals.d.ts`](ts/globals.d.ts) | The version esbuild builds into the script. |
-| [`ts/connection/checking.ts`](ts/connection/checking.ts) | Asks OpenPresenter every few seconds which version it serves, and reloads for a newer one. |
 | [`ts/connection/indicator.ts`](ts/connection/indicator.ts) | The top-right dot and words, from the connection's state. |
 | [`ts/served_from.ts`](ts/served_from.ts) | Which computer the remote came from. |
 | [`css/main.css`](css/main.css) | Brings Bootstrap, the Inter font and the themes together into one stylesheet. |

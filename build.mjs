@@ -16,8 +16,7 @@
 //
 // The script and stylesheet carry a hash of their contents in their names,
 // so a page reloaded after an update never gets the old ones from the
-// browser's cache. The page compares version.json with the version built
-// into it to notice an update (ts/connection/).
+// browser's cache.
 //
 // `node build.mjs`          builds once.
 // `node build.mjs --serve`  builds, then rebuilds on every change and
