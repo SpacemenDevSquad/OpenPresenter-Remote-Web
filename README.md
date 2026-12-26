@@ -65,7 +65,7 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`ts/main.ts`](ts/main.ts) | The start: fills in the page and connects. |
 | [`ts/remote/flow.ts`](ts/remote/flow.ts) | What the remote shows and does: Controller when OpenPresenter allows it, pairing, signing in again, going home from the logo, and the device's name. |
 | [`ts/remote/link.ts`](ts/remote/link.ts) | The WebSocket to OpenPresenter: makes the encrypted channel, hands over what OpenPresenter says, and connects again when it drops. |
-| [`ts/remote/inbox.ts`](ts/remote/inbox.ts) | The messages received, waited for one at a time. |
+| [`ts/remote/inbox.ts`](ts/remote/inbox.ts) | The messages received, waited for one at a time, each in its own task so the page draws between them. |
 | [`ts/remote/messages.ts`](ts/remote/messages.ts) | Reading OpenPresenter's messages, and what to say about a refusal. |
 | [`ts/remote/theme.ts`](ts/remote/theme.ts) | OpenPresenter's UI theme, as it says, remembered for next time. |
 | [`ts/remote/storage.ts`](ts/remote/storage.ts) | What this device keeps: the pairing (its secret and OpenPresenter's public key) and its name. |
@@ -110,7 +110,7 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`.github/pull_request_template.md`](.github/pull_request_template.md) | What every pull request says: what and why, how it was tested, size, and a checklist. |
 | [`package.json`](package.json) | The remote's version (which a release tag must match), the npm scripts, and the versions of esbuild, TypeScript, Bootstrap, Inter and the noble libraries. |
 | [`tsconfig.json`](tsconfig.json) | TypeScript's settings for the type check of `ts/` and `tests/` (esbuild does the compiling). |
-| [`tests/`](tests/) | Unit tests, in the same folders as `ts/`: the playlist and live messages, what the slide area shows, the slides drawn ahead, the download bar's details, hex, the sealed channel, timer text, the controls' messages and device names. `tests/node.d.ts` types the bit of Node's test runner they use. |
+| [`tests/`](tests/) | Unit tests, in the same folders as `ts/`: the inbox's order and pacing, the playlist and live messages, what the slide area shows, the slides drawn ahead, the download bar's details, hex, the sealed channel, timer text, the controls' messages and device names. `tests/node.d.ts` types the bit of Node's test runner they use. |
 | [`CLAUDE.md`](CLAUDE.md) | The rules for working on this project. |
 
 ## License
