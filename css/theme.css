@@ -68,9 +68,10 @@ body {
   height: 9px;
 }
 
-/* The remote's column: comfortable on a phone, not stretched on a
-   desktop. Bootstrap has no width this narrow. */
-.remote {
+/* The screens before the Controller (waiting, Connect as, pairing): on
+   the left, under the logo, and comfortable on a phone without being
+   stretched on a desktop. Bootstrap has no width this narrow. */
+.screens > section:not(#screen-controller) {
   max-width: 32rem;
 }
 
