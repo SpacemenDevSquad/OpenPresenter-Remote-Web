@@ -25,8 +25,17 @@
   font-weight: 600;
 }
 
+/* The headings take their look from the divider or deck around them. */
+.slide-grid-divider > h3,
+.slide-grid-deck > h3 {
+  margin: 0;
+  font: inherit;
+  color: inherit;
+}
+
 .slide-card {
   display: flex;
+  width: 100%;
   flex-direction: column;
   gap: 0.25rem;
   padding: 0;

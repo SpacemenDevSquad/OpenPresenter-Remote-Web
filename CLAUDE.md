@@ -70,6 +70,7 @@ The version is in `package.json`. A release is a `v<version>` tag pushed by the 
 ## Code
 
 - Rust in `wasm/` follows OpenPresenter's rules: rustdoc on every public item, no `unwrap()` outside tests, tests in `wasm/tests/unit/` with only a `#[path]` hook in the source.
+- Semantic HTML, in the page and in elements made by code: `header`, `main`, `section`, `article`, `figure`, lists as `ul`/`ol` and `li`, headings in order, `button` for what is pressed, `progress` for progress. ARIA roles only where HTML has no element (tabs, timers).
 - TypeScript in strict mode. No `any`, and no `!` unless a comment says why it can't fail.
 - Full, clear names: `slideIndex`, not `si`. American spelling.
 - Comments say *why*, not *what*. Every exported function has a doc comment.

@@ -35,16 +35,17 @@
 | ✅ | On narrow screens the navbar shows only the logo, the name and the status dot |
 | ✅ | Connect again on its own when the connection drops |
 | ✅ | Previous and Next: arrows of the same size, flashing the theme's highlight when pressed, grayed out when there is nowhere to go (Next with nothing live shows the first slide) |
+| ✅ | The arrow keys, Space, and Page Up and Page Down (a presentation clicker's keys) press Previous and Next, as in OpenPresenter's Show tab |
 | ✅ | OpenPresenter's UI theme (Violet, Dark, Orange), as it says, changing with it; opens in the last one |
 | ✅ | Quick taps never zoom on a phone; pinching still does |
-| ✅ | On a phone, three views: Controls (Macros, Props and Timers), Clicker (the live slide, Previous and Next) and Slides, swiped between or chosen in a floating glass tab bar like iOS 27's, whose pill follows the swipe; it starts on Clicker. From 768px wide, Clicker over Controls on the left and Slides on the right, with no bar |
+| ✅ | On a phone, three views: Controls (Macros, Props and Timers), Clicker (the live slide, Previous and Next) and Slides, swiped between or chosen in a floating glass tab bar like iOS 27's, whose pill follows the swipe; it starts on Clicker. From 768px wide, as OpenPresenter's Show tab: Slides on the left and Clicker over Controls on the right, with no bar |
 | ✅ | Slides view: every slide small, numbered and labeled as in OpenPresenter, the live one outlined red with a LIVE tag, with dividers and decks' titles, as many to a row as fit; tap one to go to it. Drawn after the live slide by a renderer of its own, kept as small JPEGs |
 | ✅ | The Controller fills the window and doesn't scroll; only long Macros, Props and Timers lists, and the Slides view, do. The navbar stays at the top |
 | ✅ | Macros, Props and Timers tabs as grids, as OpenPresenter's quick menu: run pinned macros, put props on and off (with their pictures), start, stop and reset timers |
 | ✅ | Kept up to date with little traffic: only what changed is sent, each prop picture once, and running timers count down on the device |
 | ✅ | The live slide above Previous and Next, drawn on the device by OpenPresenter's own renderer (WebAssembly): videos as their posters, cameras and displays as gray boxes |
 | ✅ | The playlist fetched ahead and kept on the device (IndexedDB), so the service sends only the live slide's number; 500 MB a playlist, 900 MB kept |
-| ✅ | A bar under the live slide while the playlist downloads or nearby slides are drawn, as OpenPresenter's own: what it is and how far along on hover or tap |
+| ✅ | A bar under the live slide while the playlist downloads or nearby slides are drawn, as OpenPresenter's own: what it is and how far along on hover or tap. Its room is kept, so nothing jumps when it shows |
 | ✅ | A live slide not drawn yet shows at once, crossed out, saying "Slide is rendering, please wait…" |
 | ✅ | "Going to the next slide" / "Going back a slide" until OpenPresenter confirms, kept through a dropped connection and asked again |
 | ✅ | Slides drawn on a worker thread, so a large slide never holds up a tap |

@@ -1,8 +1,8 @@
 /* The Controller's three views. On a phone, Controls, Clicker and Slides
    sit side by side on a track that a swipe slides (ts/screens/pages.ts),
    with a floating glass tab bar at the bottom made after iOS 27's. From
-   768px wide all show at once: Clicker over Controls on the left, Slides
-   filling the right. The Controller fills the window and never scrolls;
+   768px wide all show at once, laid out as OpenPresenter's Show tab:
+   Slides filling the left, Clicker over Controls on the right. The Controller fills the window and never scrolls;
    only the Macros, Props and Timers lists and the Slides view do. */
 
 /* The room the floating bar takes at the bottom. */
@@ -38,11 +38,6 @@ body[data-screen="controller"] .screens {
   grid-template-rows: minmax(0, 1fr);
   min-height: 0;
   overflow: hidden;
-}
-
-/* Where the page was opened from: not while controlling. */
-body[data-screen="controller"] #served-from {
-  display: none;
 }
 
 #screen-controller {
@@ -188,7 +183,7 @@ body[data-screen="controller"] #served-from {
 
   .controller-track {
     display: grid;
-    grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem);
     grid-template-rows: auto minmax(0, 1fr);
     gap: 0 1.5rem;
     transform: none !important;
@@ -199,16 +194,16 @@ body[data-screen="controller"] #served-from {
   }
 
   #page-clicker {
-    grid-area: 1 / 1;
+    grid-area: 1 / 2;
     padding-bottom: 1rem;
   }
 
   #page-controls {
-    grid-area: 2 / 1;
+    grid-area: 2 / 2;
   }
 
   #page-slides {
-    grid-area: 1 / 2 / 3 / 3;
+    grid-area: 1 / 1 / 3 / 2;
   }
 
   .clicker-page #slide-frame {

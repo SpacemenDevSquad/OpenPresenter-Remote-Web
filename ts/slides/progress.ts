@@ -74,7 +74,8 @@ export class SlideProgress {
   private show(): void {
     const bar = element("slide-progress");
     const downloading = this.sizes.size > 0;
-    bar.classList.toggle("d-none", !downloading && this.drawing === null);
+    // Hidden, not removed: its room stays, so nothing jumps when it shows.
+    bar.classList.toggle("invisible", !downloading && this.drawing === null);
     let fraction: number;
     let details: string;
     if (downloading) {
@@ -87,8 +88,7 @@ export class SlideProgress {
       return;
     }
     const percent = Math.round(fraction * 100);
-    element("slide-progress-fill").style.width = `${percent}%`;
-    bar.setAttribute("aria-valuenow", String(percent));
+    (element("slide-progress-bar") as HTMLProgressElement).value = percent;
     element("slide-progress-details").textContent = details;
   }
 }

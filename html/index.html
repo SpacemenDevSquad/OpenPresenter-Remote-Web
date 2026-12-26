@@ -24,7 +24,7 @@
     <script src="js/main.js" defer></script>
   </head>
   <body data-screen="waiting">
-    <nav class="navbar border-bottom sticky-top top-bar">
+    <header class="navbar border-bottom sticky-top top-bar">
       <div class="container flex-nowrap gap-3">
         <button id="go-home" type="button" class="navbar-brand btn btn-link p-0 d-flex align-items-center gap-2 fw-semibold text-body text-decoration-none" aria-label="Home">
           <img src="images/logo.svg" alt="" width="28" height="28">
@@ -46,7 +46,7 @@
           </span>
         </div>
       </div>
-    </nav>
+    </header>
     <main class="container py-4 remote">
       <div class="screens">
         <section id="screen-waiting" class="shown">
@@ -54,8 +54,8 @@
         </section>
         <section id="screen-home">
           <h1 class="h5 mb-3">Connect as</h1>
-          <div class="row row-cols-2 row-cols-sm-3 g-3">
-            <div id="controller-card" class="col">
+          <ul class="row row-cols-2 row-cols-sm-3 g-3 list-unstyled mb-0">
+            <li id="controller-card" class="col">
               <div class="ratio ratio-1x1">
                 <button id="choose-controller" type="button" class="card choice d-flex flex-column align-items-center justify-content-center gap-2">
                   <svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -68,13 +68,13 @@
                   <span class="fw-semibold">Controller</span>
                 </button>
               </div>
-            </div>
-          </div>
+            </li>
+          </ul>
           <p id="home-nothing" class="text-body-secondary mb-0 d-none">Nothing to connect to.</p>
           <p id="home-problem" class="text-danger small mt-3 mb-0 d-none"></p>
         </section>
         <section id="screen-pairing">
-          <div class="card">
+          <article class="card">
             <div class="card-body">
               <h1 class="h5 card-title">Pair as Controller</h1>
               <p class="text-body-secondary mb-1">Check that OpenPresenter shows</p>
@@ -91,13 +91,14 @@
                 </div>
               </form>
             </div>
-          </div>
+          </article>
         </section>
         <section id="screen-controller">
           <h1 class="visually-hidden">Controller</h1>
           <div id="controller-pages" class="controller-pages">
             <div id="controller-track" class="controller-track">
-              <div id="page-controls" class="controller-page" role="tabpanel" aria-labelledby="show-controls-page" inert>
+              <section id="page-controls" class="controller-page" role="tabpanel" aria-labelledby="show-controls-page" inert>
+                <h2 class="visually-hidden">Controls</h2>
                 <div class="nav nav-pills nav-fill mb-3" role="tablist">
                   <button id="show-macros" type="button" class="nav-link active" role="tab" aria-selected="true">Macros</button>
                   <button id="show-props" type="button" class="nav-link" role="tab" aria-selected="false">Props</button>
@@ -105,31 +106,32 @@
                 </div>
                 <div class="controls-lists">
                   <div id="tab-macros" role="tabpanel">
-                    <div id="macros-grid" class="row row-cols-3 row-cols-sm-4 g-2"></div>
+                    <ul id="macros-grid" class="row row-cols-3 row-cols-sm-4 g-2 list-unstyled mb-0"></ul>
                     <p id="macros-none" class="text-body-secondary text-center my-4 d-none">No pinned macros.</p>
                   </div>
                   <div id="tab-props" class="d-none" role="tabpanel">
-                    <div id="props-grid" class="row row-cols-2 row-cols-sm-3 g-2"></div>
+                    <ul id="props-grid" class="row row-cols-2 row-cols-sm-3 g-2 list-unstyled mb-0"></ul>
                     <p id="props-none" class="text-body-secondary text-center my-4 d-none">No props.</p>
                   </div>
                   <div id="tab-timers" class="d-none" role="tabpanel">
-                    <div id="timers-grid" class="row row-cols-2 g-2"></div>
+                    <ul id="timers-grid" class="row row-cols-2 g-2 list-unstyled mb-0"></ul>
                     <p id="timers-none" class="text-body-secondary text-center my-4 d-none">No timers.</p>
                   </div>
                 </div>
-              </div>
-              <div id="page-clicker" class="controller-page clicker-page" role="tabpanel" aria-labelledby="show-clicker-page">
-                <div id="slide-frame" class="ratio ratio-16x9 slide-frame rounded mb-2">
+              </section>
+              <section id="page-clicker" class="controller-page clicker-page" role="tabpanel" aria-labelledby="show-clicker-page">
+                <h2 class="visually-hidden">Clicker</h2>
+                <figure id="slide-frame" class="ratio ratio-16x9 slide-frame rounded mb-2">
                   <canvas id="slide-canvas" role="img" aria-label="Live slide"></canvas>
                   <div id="slide-cross" class="slide-cross d-none" aria-hidden="true"></div>
                   <div id="slide-message" class="d-flex align-items-center justify-content-center text-center small p-3 d-none"></div>
-                </div>
-                <div id="slide-progress" class="slide-progress mb-2 d-none" tabindex="0" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-describedby="slide-progress-details">
-                  <div class="slide-progress-track"><div id="slide-progress-fill" class="slide-progress-fill"></div></div>
+                </figure>
+                <div id="slide-progress" class="slide-progress mb-2 invisible" tabindex="0" aria-describedby="slide-progress-details">
+                  <progress id="slide-progress-bar" class="slide-progress-bar" max="100" value="0"></progress>
                   <div id="slide-progress-details" class="slide-progress-details small" role="tooltip"></div>
                 </div>
                 <p id="slide-waiting" class="small text-body-secondary text-center mb-2 d-none" aria-live="polite"></p>
-                <div class="d-flex gap-3">
+                <div class="d-flex gap-3" role="group" aria-label="Go to slide">
                   <button id="previous-slide" type="button" class="btn btn-outline-secondary slide-button" aria-label="Previous slide" disabled>
                     <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
                   </button>
@@ -137,12 +139,12 @@
                     <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
                   </button>
                 </div>
-              </div>
-              <div id="page-slides" class="controller-page slides-page" role="tabpanel" aria-labelledby="show-slides-page" inert>
+              </section>
+              <section id="page-slides" class="controller-page slides-page" role="tabpanel" aria-labelledby="show-slides-page" inert>
                 <h2 class="visually-hidden">Slides</h2>
                 <p id="slide-grid-message" class="text-body-secondary text-center my-5 d-none"></p>
-                <div id="slide-grid" class="slide-grid"></div>
-              </div>
+                <ol id="slide-grid" class="slide-grid list-unstyled mb-0"></ol>
+              </section>
             </div>
           </div>
           <div class="glass-tabs" role="tablist" aria-label="Views">
@@ -173,7 +175,6 @@
           </div>
         </section>
       </div>
-      <p class="text-body-secondary small text-center mt-3 mb-0" id="served-from"></p>
     </main>
     <script>
       // Written to run in any browser, even one too old for the remote's

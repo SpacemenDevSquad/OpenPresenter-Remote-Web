@@ -32,14 +32,15 @@ let ticker: number | undefined;
 export function showTimers(grid: HTMLElement, rows: TimerRow[], actions: TimerActions): void {
   const now = performance.now();
   shown = rows.map((row) => {
-    const time = document.createElement("div");
-    time.className = "timer-time fs-3 fw-semibold";
-    const column = document.createElement("div");
+    const time = document.createElement("p");
+    time.className = "timer-time fs-3 fw-semibold mb-0";
+    time.setAttribute("role", "timer");
+    const column = document.createElement("li");
     column.className = "col";
-    const card = document.createElement("div");
+    const card = document.createElement("article");
     card.className = "card h-100 p-2 text-center gap-1";
-    const title = document.createElement("div");
-    title.className = "small text-truncate";
+    const title = document.createElement("h3");
+    title.className = "small fw-normal text-truncate mb-0";
     title.textContent = row.name;
     const buttons = document.createElement("div");
     buttons.className = "d-flex justify-content-center gap-2";

@@ -131,18 +131,21 @@ export class SlideGrid {
     this.send({ type: "go_to", playlist: this.playlist, slide });
   }
 
-  private lineFor(line: OutlineLine): HTMLElement {
+  /** An item of the list: a divider's or deck's heading, or a slide. */
+  private lineFor(line: OutlineLine): HTMLLIElement {
+    const item = document.createElement("li");
     if (line.kind !== "slide") {
-      const heading = document.createElement("div");
+      const heading = document.createElement("h3");
       heading.textContent = line.title;
       if (line.kind === "divider") {
-        heading.className = "slide-grid-divider";
-        heading.style.background = line.color;
-        heading.style.color = textOn(line.color);
+        item.className = "slide-grid-divider";
+        item.style.background = line.color;
+        item.style.color = textOn(line.color);
       } else {
-        heading.className = "slide-grid-deck text-body-secondary small";
+        item.className = "slide-grid-deck text-body-secondary small";
       }
-      return heading;
+      item.append(heading);
+      return item;
     }
     const button = document.createElement("button");
     button.type = "button";
@@ -171,7 +174,8 @@ export class SlideGrid {
     caption.append(number, label);
     button.append(picture, caption);
     this.cards.set(line.slide, { button, image, url: null, state: "new" });
-    return button;
+    item.append(button);
+    return item;
   }
 
   private markLive(): void {

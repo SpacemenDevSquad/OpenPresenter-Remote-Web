@@ -4,7 +4,7 @@
 // OpenPresenter last sent; tapping asks it, and what it sends back shows
 // the change.
 
-import { element } from "../screens/screens";
+import { element, shownScreen } from "../screens/screens";
 import type { Direction } from "../slides/moves";
 import {
   pictureAddress,
@@ -14,6 +14,7 @@ import {
   type MacroButton,
   type PropButton,
 } from "./messages";
+import { keyBelongsTo, keyDirection } from "./keys";
 import { symbol } from "./symbols";
 import { showTimers } from "./timers";
 
@@ -28,19 +29,33 @@ const pictures = new Map<number, string>();
 const shownPictures = new Map<number, HTMLImageElement>();
 let send: Send = () => undefined;
 
-/** Wires the buttons and tabs, once. Previous and Next go to `move`. */
+const SLIDE_BUTTONS: Record<Direction, string> = {
+  previous: "previous-slide",
+  next: "next-slide",
+};
+
+/** Wires the buttons, tabs and keys, once. Previous and Next go to
+ * `move`. */
 export function wireControls(sender: Send, move: (direction: Direction) => void): void {
   send = sender;
-  for (const [id, direction] of [
-    ["previous-slide", "previous"],
-    ["next-slide", "next"],
-  ] as const) {
-    const button = element(id);
+  for (const direction of ["previous", "next"] as const) {
+    const button = element(SLIDE_BUTTONS[direction]);
     button.addEventListener("click", () => {
       flash(button);
       move(direction);
     });
   }
+  // A key does what its button does, and nothing while the button can't.
+  document.addEventListener("keydown", (event) => {
+    if (shownScreen() !== "controller" || event.altKey || event.ctrlKey || event.metaKey) return;
+    const direction = keyDirection(event.key);
+    if (!direction || keyBelongsTo(event.target, event.key)) return;
+    event.preventDefault();
+    const button = element(SLIDE_BUTTONS[direction]) as HTMLButtonElement;
+    if (button.disabled) return;
+    flash(button);
+    move(direction);
+  });
   for (const tab of TABS) {
     element(`show-${tab}`).addEventListener("click", () => showTab(tab));
   }
@@ -123,7 +138,7 @@ function tile(
   lit: boolean,
   clicked: () => void,
 ): HTMLButtonElement {
-  const column = document.createElement("div");
+  const column = document.createElement("li");
   column.className = "col";
   // Bootstrap's ratio keeps the tile square.
   const holder = square ? document.createElement("div") : column;
