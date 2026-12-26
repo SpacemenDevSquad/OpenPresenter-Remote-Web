@@ -117,6 +117,7 @@ cd build && zip -r -X ../openpresenter-remote-web.zip .
 | [`build.mjs`](build.mjs) | Builds `build/` with esbuild (hashed file names, `version.json` with the oldest browsers it works in, the slide renderer if built), serves it while working, and cleans it. |
 | [`.github/workflows/release.yml`](.github/workflows/release.yml) | On a version tag (`v0.2.0`): checks, builds the slide renderer from OpenPresenter's `main`, builds, zips `build/` and attaches it to a GitHub release. |
 | [`.github/workflows/check.yml`](.github/workflows/check.yml) | Checks, tests and builds every pull request and every change to `main`. |
+| [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/) | The forms for a new issue: a bug report and a feature request; OpenPresenter's own issues are linked to its repository. |
 | [`.github/pull_request_template.md`](.github/pull_request_template.md) | What every pull request says: what and why, how it was tested, size, and a checklist. |
 | [`package.json`](package.json) | The remote's version (which a release tag must match), the npm scripts, and the versions of esbuild, TypeScript, Bootstrap, Inter and the noble libraries. |
 | [`tsconfig.json`](tsconfig.json) | TypeScript's settings for the type check of `ts/` and `tests/` (esbuild does the compiling). |
