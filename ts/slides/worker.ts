@@ -1,4 +1,4 @@
-// The slide worker: OpenPresenter's slide renderer (crates/web-renderer,
+// The slide worker: OpenPresenter's slide renderer (wasm/,
 // built as WebAssembly into build/renderer/ by npm run renderer) runs here,
 // off the page's thread, so drawing a slide never holds up a tap.
 //
@@ -7,7 +7,7 @@
 
 import type { Answer, DrawnSlide, Posted, WorkerAnswers } from "./worker_messages";
 
-/** What crates/web-renderer's `WebRenderer` offers. */
+/** What wasm/'s `WebRenderer` offers. */
 interface WebRenderer {
   add_font(bytes: Uint8Array): void;
   add_picture(name: string, bytes: Uint8Array): boolean;
