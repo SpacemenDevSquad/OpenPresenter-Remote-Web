@@ -1,6 +1,6 @@
 {
   "name": "openpresenter-remote-web",
-  "version": "0.2.0",
+  "version": "0.2.0-alpha",
   "description": "The remote OpenPresenter serves to phones and tablets on the local network.",
   "private": true,
   "license": "GPL-3.0-or-later",
