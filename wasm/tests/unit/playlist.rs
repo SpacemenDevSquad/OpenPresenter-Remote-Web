@@ -111,6 +111,10 @@ fn pictures_are_drawn_once_sent() {
     let name = format!("image/{}", stored.id.as_str());
     assert!(view.add_picture(&name, &postcard::to_allocvec(&stored).expect("encodes")));
     assert!(ink(&view.render(0, 64, 36).expect("a slide")) > 0);
+    assert!(
+        ink(&view.render(0, 128, 72).expect("a slide")) > 0,
+        "decoded again after its decoded copy was let go"
+    );
     assert!(!view.add_picture("image/broken", b"not a picture"));
     assert_eq!(view.pieces_of(0), std::slice::from_ref(&name));
     assert!(view.pieces_of(1).is_empty(), "no such slide");

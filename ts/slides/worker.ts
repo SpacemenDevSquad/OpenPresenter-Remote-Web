@@ -8,7 +8,8 @@
 // need Firefox 114.
 
 import { ArrivingPieces } from "./arriving";
-import type { Answer, DrawnSlide, Posted, Stored, WorkerAnswers } from "./worker_messages";
+import { Turns } from "./turns";
+import type { Answer, Broken, DrawnSlide, Posted, Stored, WorkerAnswers } from "./worker_messages";
 
 /** What wasm/'s `WebRenderer` offers. */
 interface WebRenderer {
@@ -31,7 +32,7 @@ interface Bindgen {
 
 declare const wasm_bindgen: Bindgen;
 declare function importScripts(...urls: string[]): void;
-declare function postMessage(message: Answer | Stored, transfer?: Transferable[]): void;
+declare function postMessage(message: Answer | Stored | Broken, transfer?: Transferable[]): void;
 
 let renderer: WebRenderer | null = null;
 const pieces = new ArrivingPieces();
@@ -101,13 +102,26 @@ async function answer(request: Posted): Promise<WorkerAnswers[keyof WorkerAnswer
   }
 }
 
-// One request at a time, in order: the renderer isn't re-entrant.
-let queue = Promise.resolve();
+// One request at a time, in order: the renderer isn't re-entrant. A
+// request that fails, such as the renderer running out of memory, still
+// gets an answer; the renderer can't be trusted after that, so the page is
+// told, and starts a new worker.
+const turns = new Turns();
+let broken = false;
 addEventListener("message", (event: MessageEvent<Posted>) => {
   const request = event.data;
-  queue = queue.then(async () => {
-    const value = await answer(request);
-    const pixels = value && typeof value === "object" && "pixels" in value ? value.pixels : null;
-    postMessage({ number: request.number, value }, pixels ? [pixels.buffer] : []);
-  });
+  turns.take(
+    async () => (broken ? null : answer(request)),
+    (outcome) => {
+      if ("error" in outcome && !broken) {
+        console.error("The slide renderer failed:", outcome.error);
+        broken = true;
+        renderer = null;
+        postMessage({ broken: true });
+      }
+      const value = "value" in outcome ? outcome.value : null;
+      const pixels = value && typeof value === "object" && "pixels" in value ? value.pixels : null;
+      postMessage({ number: request.number, value }, pixels ? [pixels.buffer] : []);
+    },
+  );
 });

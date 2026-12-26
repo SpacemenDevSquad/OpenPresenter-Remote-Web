@@ -4,51 +4,70 @@
 // pieces, which reach it straight from the connection worker.
 
 import type { PieceInfo, Refusal } from "./store";
-import type { Answer, DrawnSlide, Stored, WorkerAnswers, WorkerRequest } from "./worker_messages";
+import type {
+  Answer,
+  Broken,
+  DrawnSlide,
+  Stored,
+  WorkerAnswers,
+  WorkerRequest,
+} from "./worker_messages";
 
 /** The slide worker, asked one thing at a time. */
 export class SlideRenderer {
   /** The data fingerprint the renderer was built with. */
   fingerprint = "";
   private next = 0;
-  private readonly waiting = new Map<number, (value: unknown) => void>();
+  private readonly waiting = new Map<
+    number,
+    { resolve: (value: unknown) => void; reject: (error: Error) => void }
+  >();
+  private broken = false;
 
   private constructor(
     private readonly worker: Worker,
     stored: (sent: string) => void,
+    private readonly onBroken: () => void,
   ) {
-    worker.addEventListener("message", (event: MessageEvent<Answer | Stored>) => {
+    worker.addEventListener("message", (event: MessageEvent<Answer | Stored | Broken>) => {
       const heard = event.data;
       if ("stored" in heard) {
         stored(heard.stored);
-        return;
+      } else if ("broken" in heard) {
+        this.break();
+      } else {
+        this.waiting.get(heard.number)?.resolve(heard.value);
+        this.waiting.delete(heard.number);
       }
-      this.waiting.get(heard.number)?.(heard.value);
-      this.waiting.delete(heard.number);
     });
+    // The worker's script failed, or the browser stopped it.
+    worker.addEventListener("error", () => this.break());
   }
 
   private static starting: Promise<SlideRenderer | null> | null = null;
 
   /** The renderer, started the first time with pieces arriving on
    * `pieces` and `stored(name)` told as each is kept; `null` if it can't
-   * be. */
+   * be. If it breaks, `broken` is told, every request waiting fails, and
+   * the next start makes a new one. */
   static start(
     pieces: () => MessagePort,
     stored: (sent: string) => void,
+    broken: () => void,
   ): Promise<SlideRenderer | null> {
-    SlideRenderer.starting ??= SlideRenderer.open(pieces, stored);
+    SlideRenderer.starting ??= SlideRenderer.open(pieces, stored, broken);
     return SlideRenderer.starting;
   }
 
   private static async open(
     pieces: () => MessagePort,
     stored: (sent: string) => void,
+    broken: () => void,
   ): Promise<SlideRenderer | null> {
     if (typeof Worker !== "function") return null;
     // Named by version, so a reload after an update never gets the old one.
     const url = new URL(`js/slide-worker.js?v=${REMOTE_VERSION}`, document.baseURI);
-    const renderer = new SlideRenderer(new Worker(url), stored);
+    const renderer = new SlideRenderer(new Worker(url), stored, broken);
     const port = pieces();
     const fingerprint = await renderer.ask({ call: "start", pieces: port }, [port]).catch(() => null);
     if (fingerprint === null) {
@@ -63,9 +82,13 @@ export class SlideRenderer {
     request: Extract<WorkerRequest, { call: Call }>,
     transfer: Transferable[] = [],
   ): Promise<WorkerAnswers[Call]> {
+    if (this.broken) return Promise.reject(new Error("The slide renderer failed."));
     const number = this.next++;
     return new Promise((resolve, reject) => {
-      this.waiting.set(number, (value) => resolve(value as WorkerAnswers[Call]));
+      this.waiting.set(number, {
+        resolve: (value) => resolve(value as WorkerAnswers[Call]),
+        reject,
+      });
       try {
         this.worker.postMessage({ ...request, number }, transfer);
       } catch (error) {
@@ -73,6 +96,20 @@ export class SlideRenderer {
         reject(error);
       }
     });
+  }
+
+  /** Stops the broken worker: what waits fails, and the next start makes
+   * a new one. */
+  private break(): void {
+    if (this.broken) return;
+    this.broken = true;
+    this.worker.terminate();
+    SlideRenderer.starting = null;
+    for (const { reject } of this.waiting.values()) {
+      reject(new Error("The slide renderer failed."));
+    }
+    this.waiting.clear();
+    this.onBroken();
   }
 
   /** Makes room on the device for playlist `id` with `pieces`; why it

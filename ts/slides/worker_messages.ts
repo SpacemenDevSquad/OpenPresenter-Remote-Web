@@ -53,6 +53,12 @@ export interface Answer {
   value: WorkerAnswers[keyof WorkerAnswers];
 }
 
+/** Told without being asked: the renderer failed, and answers nothing
+ * more. */
+export interface Broken {
+  broken: true;
+}
+
 /** Told without being asked: piece `stored`, named as it was sent
  * (`playlist` for the playlist's own data), is kept now. */
 export interface Stored {

@@ -114,7 +114,18 @@ impl PlaylistView {
     /// while live, with black bars if the shapes differ: RGBA, not
     /// premultiplied, as a browser's `ImageData` wants. `None` if there is
     /// no such slide or the size is invalid.
+    ///
+    /// The pictures' decoded copies are let go once it is drawn: the page
+    /// keeps the drawing, and a phone can't hold several slides' photos
+    /// decoded (a 12-megapixel one is 48 MB).
     pub fn render(&mut self, index: usize, width: u32, height: u32) -> Option<Vec<u8>> {
+        let drawn = self.draw(index, width, height);
+        self.renderer
+            .set_image_source(Box::new(SharedPictures(self.pictures.clone())));
+        drawn
+    }
+
+    fn draw(&mut self, index: usize, width: u32, height: u32) -> Option<Vec<u8>> {
         let (slide, deck) = self.presentation.slides_with_decks().nth(index)?;
         let slides: Vec<model::Slide> = self.presentation.slides().cloned().collect();
         let song_info = deck.info.shown_lines(self.ccli_license);

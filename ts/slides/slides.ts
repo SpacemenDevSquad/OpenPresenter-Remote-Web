@@ -19,6 +19,9 @@ import type { DrawnSlide } from "./worker_messages";
 /** Pieces asked for in one message: OpenPresenter takes requests of a few
  * kilobytes. */
 const NAMES_PER_FETCH = 40;
+/** A renderer that breaks more often than this in a minute isn't started
+ * again: something keeps breaking it. */
+const RESTARTS_PER_MINUTE = 3;
 /** The widest the slide is drawn, in pixels, however large the screen. */
 const LARGEST_WIDTH = 1920;
 
@@ -52,6 +55,8 @@ export class SlideView {
   private readonly waiting = new Set<string>();
   /** Counts offers, so a slow one that is overtaken stops. */
   private offerNumber = 0;
+  /** When the renderer broke and was started again, in the last minute. */
+  private restarts: number[] = [];
   private drawing = false;
   private drawAgain = false;
 
@@ -83,7 +88,7 @@ export class SlideView {
     }
     const offered = readOffer(message);
     if (offered !== undefined) {
-      void this.offer(offered);
+      this.offerSoon(offered);
       return true;
     }
     if (message.type === "missing") {
@@ -103,7 +108,31 @@ export class SlideView {
     this.waiting.delete(sent);
     this.progress.done(sent);
     const kept = sent === "playlist" ? playlistPieceName(offered.id) : sent;
-    void this.use(kept).then(() => this.requestDraw());
+    this.use(kept)
+      .then(() => this.requestDraw())
+      .catch(() => undefined);
+  }
+
+  /** Takes `offered`; a renderer breaking meanwhile starts it again. */
+  private offerSoon(offered: Offered): void {
+    this.offer(offered).catch(() => undefined);
+  }
+
+  /** The renderer failed (most likely out of memory): a new one reads the
+   * playlist again from what is kept, and the slide shows after a moment. */
+  private rendererBroke(): void {
+    this.renderer = null;
+    this.fontsAdded.clear();
+    this.picturesAdded.clear();
+    this.forgetDrawings();
+    const now = Date.now();
+    this.restarts = this.restarts.filter((time) => now - time < 60_000);
+    this.restarts.push(now);
+    if (this.restarts.length > RESTARTS_PER_MINUTE) {
+      this.offerNumber++;
+      return this.say("Slides stopped. Reload to see them.");
+    }
+    this.offerSoon(this.offered);
   }
 
   private async offer(offered: Offered): Promise<void> {
@@ -114,7 +143,11 @@ export class SlideView {
     this.waiting.clear();
     this.progress.stop();
     if (typeof offered === "string") return this.requestDraw();
-    const renderer = await SlideRenderer.start(this.pieces, (sent) => this.stored(sent));
+    const renderer = await SlideRenderer.start(
+      this.pieces,
+      (sent) => this.stored(sent),
+      () => this.rendererBroke(),
+    );
     if (!renderer) return this.say("Slides can't show in this browser");
     if (renderer.fingerprint !== offered.fingerprint) {
       return this.say("Update OpenPresenter or the Web Remote to see slides");
@@ -176,13 +209,15 @@ export class SlideView {
       return;
     }
     this.drawing = true;
-    void this.draw().finally(() => {
-      this.drawing = false;
-      if (this.drawAgain) {
-        this.drawAgain = false;
-        this.requestDraw();
-      }
-    });
+    void this.draw()
+      .catch(() => undefined)
+      .finally(() => {
+        this.drawing = false;
+        if (this.drawAgain) {
+          this.drawAgain = false;
+          this.requestDraw();
+        }
+      });
   }
 
   private async draw(): Promise<void> {
@@ -199,25 +234,28 @@ export class SlideView {
     const ready = this.drawn.get(shown.slide, width);
     if (ready) this.paint(ready);
     const nearby = nearbySlides(shown.slide, this.slideCount ?? 0);
-    const pictures = new Set<string>();
+    const picturesOf = new Map<number, string[]>();
+    for (const slide of nearby) picturesOf.set(slide, await renderer.piecesOf(slide));
+    // Everything else is let go before drawing, even if a tap cuts this
+    // short: the renderer holds only the pictures of the slides around the
+    // live one, however fast Next is tapped.
+    const pictures = new Set([...picturesOf.values()].flat());
+    this.drawn.keepOnly(nearby);
+    void renderer.keepPictures([...pictures]).catch(() => undefined);
+    for (const name of [...this.picturesAdded]) {
+      if (!pictures.has(name)) this.picturesAdded.delete(name);
+    }
     const changes = this.drawnChanges;
     for (const slide of nearby) {
       // A tap or a resize since: what shows now is drawn first.
       if (this.drawAgain) return;
-      const names = await renderer.piecesOf(slide);
-      for (const name of names) pictures.add(name);
       if (this.drawn.get(slide, width)) continue;
-      const complete = await this.addPictures(renderer, names);
+      const complete = await this.addPictures(renderer, picturesOf.get(slide) ?? []);
       const drawing = await renderer.render(slide, width);
       if (!drawing) continue;
       // A slide still missing a picture is drawn again once it comes.
       if (complete && changes === this.drawnChanges) this.drawn.put(slide, width, drawing);
       if (slide === shown.slide && this.isShown(slide)) this.paint(drawing);
-    }
-    this.drawn.keepOnly(nearby);
-    void renderer.keepPictures([...pictures]);
-    for (const name of [...this.picturesAdded]) {
-      if (!pictures.has(name)) this.picturesAdded.delete(name);
     }
   }
 
